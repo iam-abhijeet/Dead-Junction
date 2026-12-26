@@ -1,35 +1,82 @@
 # Dead Junction
 
-A 3D co-op zombie wave survival shooter that runs in the browser, on phone and laptop, with soft round clay characters.
+A 3D co-op zombie wave survival shooter that runs in the browser on phone, tablet and PC, with soft round clay characters. Play alone with bot buddies, or host a game for up to 3 friends.
 
-The last train never came. Hold an abandoned railway junction at night against endless waves of zombies with up to 3 friends (or bot buddies).
+## Play
 
-- Play on Claude: https://claude.ai/artifact/EPD8sLqFgie84eYY5v3VWS
-- Play on GitHub Pages: https://iam-abhijeet.github.io/Dead-Junction/ (open this link to play and to share the game with friends)
+| Where | Link | Online co-op |
+|---|---|---|
+| GitHub Pages | https://iam-abhijeet.github.io/Dead-Junction/ | Works for anyone with the link, no login (PeerJS / WebRTC) |
+| Claude | https://claude.ai/artifact/EPD8sLqFgie84eYY5v3VWS | Works for signed-in Claude users through the Claude room |
+
+Invite links look like `https://iam-abhijeet.github.io/Dead-Junction/?join=ABCD`: whoever opens one joins that game straight away. A GitHub Pages player and a claude.ai player can't be in the same game, because the two links use different connections.
+
+## Maps
+
+Every map has the same four rooms and three barricaded doors, so a strategy that works on one works on all, but each has its own look, cover, lights, sky, weather and hazard.
+
+| Map | Kind | Rooms (start → doors) | Special |
+|---|---|---|---|
+| Dead Junction | Railway | Platform 1 → Ticket Hall, Signal Yard, Engine Shed | The original night station |
+| Neon Bazaar | City | Bus Stop → Night Market, Rickshaw Stand, Bus Depot | Neon signs, rain, a ferris wheel on the skyline |
+| Vine Temple | Jungle | River Camp → Idol Hall, Vine Garden, Serpent Shrine | Mud pools slow you down, fireflies |
+| Ember Forge | Lava | Loading Dock → Control Room, Slag Yard, Smelter | Lava pools burn you, embers in the air |
+| Frostbite Depot | Ice | Snow Gate → Warm Cabin, Ice Field, Frozen Hangar | The Ice Field is slippery, falling snow |
+
+Pick the map on the solo screen, or in the lobby when you host (friends get the host's map). The game remembers your last map.
 
 ## How it plays
-- Zombies climb in through boarded windows. Shoot them; every hit and kill gives you your own coins (hit 10, kill 60, headshot kill 100, knife kill 130).
-- Hold Use at a window to nail the planks back (10 coins a plank).
-- Spend coins on doors to new areas: Ticket Hall 750, Signal Yard 1000, Engine Shed 1250 (two ways in).
-- Wall guns: Buzzsaw SMG 1000, Thunder Pipe shotgun 1200, Ranger rifle 1400, Longshot sniper 1500 (buy again for ammo at half price).
-- Magic Crate (950): a random gun, including Rattler, Hand Cannon and the wonder guns Spark Coil, Frost Fan and Boom Tube. It sits in one of two spots (Platform 1 or Engine Shed); when the rubber chicken pops out you get your coins back and the crate moves.
-- Drink stalls: Iron Lassi (more health), Quick Chai (fast reload), Nimbu Dash (faster run), Gulab Sharbat (help up faster; alone, gets you up once).
-- Drops: Ammo Bag, Double Coins, Big Boom, One Hit, Fix All.
-- Waves never stop. Every 5th wave the giant Stationmaster comes.
-- Down? A friend holds Use next to you to help you up. Everyone down = game over.
 
-## Online co-op (up to 4)
-Press Host game: you get a 4-letter code and an invite link (…?join=CODE). Friends who open the link join straight away, or they press Join game and type the code. No login needed on GitHub Pages: it connects player to player with WebRTC through the free PeerJS service. Some strict mobile or office networks can block player-to-player connections.
+- Zombies climb in through boarded windows. Every hit and kill gives you your own coins: hit 10, kill 60, headshot kill 100, knife kill 130.
+- Hold Use at a window to nail the planks back (10 coins a plank).
+- Doors to new rooms: 750, 1000 and 1250 (the last room has two ways in).
+- Wall guns: Buzzsaw SMG 1000, Thunder Pipe shotgun 1200, Ranger rifle 1400, Longshot sniper 1500. Buying again refills ammo for half price.
+- Magic Crate (950): a random gun, including Rattler, Hand Cannon and the wonder guns Spark Coil, Frost Fan and Boom Tube. It sits in one of two spots; when the rubber chicken pops out you get your coins back and the crate moves to the other spot.
+- Drink stalls: Iron Lassi (more health), Quick Chai (fast reload), Nimbu Dash (faster run), Gulab Sharbat (help up faster; alone it gets you up once).
+- Drops: Ammo Bag, Double Coins, Big Boom, One Hit, Fix All.
+- Guns reload by themselves when the magazine runs empty (you can still reload early).
+- Waves never stop. Every 5th wave the giant Stationmaster comes.
+- Down? A friend holds Use next to you to help you up. Everyone down means game over.
 
 ## Controls
-- Laptop: WASD move, mouse look (click to lock), left click shoot, right click aim, Space jump, Shift sprint, R reload, Q or wheel swap, E hold to use/buy/repair/help up, V kukri knife, G sutli bomb, P or Esc pause. Gamepad works.
-- Phone: left thumb moves (push far to sprint), drag the right side to look, hold Fire (drag on it to aim), plus Jump, Reload, Swap, Use, Knife and Bomb buttons.
+
+All controls can be changed in **Controls** (on the title screen and in the pause menu). Settings are saved on the device.
+
+| Action | Keyboard and mouse | Xbox | PlayStation | Touch |
+|---|---|---|---|---|
+| Move | W A S D | Left stick | Left stick | Left thumb (push far to sprint) |
+| Look | Mouse (click to lock) | Right stick | Right stick | Drag the right side, or drag on Fire |
+| Shoot | Left click | RT | R2 | Fire |
+| Aim | Right click | LT | L2 | — |
+| Jump | Space | A | ✕ | Jump |
+| Sprint | Shift | L stick click | L3 | Push the stick far |
+| Reload | R | D-pad up, or tap X | D-pad up, or tap □ | Reload |
+| Use, buy, fix, help up | E (hold) | X (hold) | □ (hold) | Use |
+| Swap gun | Q or mouse wheel | Y | △ | Swap |
+| Knife | V | B | ○ | Knife |
+| Sutli bomb | G | RB | R1 | Bomb |
+| Pause | P or Esc | Menu | Options | II |
+
+- **Touch screen:** press Move buttons, drag every button where you want it, then Done. Sideways and upright each keep their own layout. You can also change button size, how see-through they are, look speed, and whether the move stick follows your thumb or stays in one place.
+- **Keyboard and mouse:** click an action, then press the key or mouse button you want. Taking a key that is already in use swaps the two. Mouse speed and flip up/down are there too.
+- **Controller:** PlayStation (DualShock 4, DualSense) and Xbox controllers are found by themselves, over USB or Bluetooth; press any button once. Hints use your controller's button names. Change any button, stick speed, flip up/down and vibration. The D-pad (or left stick) and ✕ / A move round the menus, ○ / B goes back.
+
+## Online co-op (up to 4)
+
+Press **Host game** to get a 4-letter code, the map picker and an invite link. Friends open the link, or press Join game and type the code. On GitHub Pages players connect to each other with WebRTC through the free PeerJS service; some strict mobile or office networks block these connections. The host's game is the one that counts: zombies, coins and doors are run on the host's device.
 
 ## Files
-One self-contained `index.html` (Three.js and PeerJS load from jsDelivr). `.nojekyll` keeps GitHub Pages from processing it.
+
+| File | What it is |
+|---|---|
+| `index.html` | The whole game in one file. Three.js 0.170 and PeerJS load from jsDelivr. |
+| `.nojekyll` | Tells GitHub Pages to serve the files as they are. |
+| `README.md` | This page. |
 
 ## Publishing
-GitHub Pages serves this repo from the `main` branch, root folder: Settings → Pages → Source "Deploy from a branch" → `main` / `/ (root)`. The game then lives at https://iam-abhijeet.github.io/Dead-Junction/ and invite links look like https://iam-abhijeet.github.io/Dead-Junction/?join=ABCD.
 
-## Coming next
-Movable touch buttons, PlayStation and Xbox controller support, key rebinding, auto reload and four more maps (city, jungle, lava, ice) are being built and tested now; this page will be updated when they pass.
+GitHub Pages serves this repo from the `main` branch, root folder: Settings → Pages → Source "Deploy from a branch" → `main` / `/ (root)`. The game lives at https://iam-abhijeet.github.io/Dead-Junction/.
+
+## Tested
+
+Each version goes through a team pass before it is published: storyboard, design, build, tester (laptop and phone), 20 full bot matches across the maps including 4-player host/join, a benchmark, a graphics check, a review and a final approval.
