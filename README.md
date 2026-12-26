@@ -1,6 +1,6 @@
 # Dead Junction
 
-A 3D co-op zombie wave survival shooter that runs in the browser on phone, tablet and PC, with soft round clay characters. Play alone with bot buddies, or host a game for up to 3 friends.
+A 3D co-op zombie wave survival shooter that runs in the browser on phone, tablet and PC, with soft round clay characters. Play alone with up to 5 bot buddies, or host a game for up to 5 friends (6 players).
 
 ## Play
 
@@ -25,6 +25,17 @@ Every map has the same four rooms and three barricaded doors, so a strategy that
 
 Pick the map on the solo screen, or in the lobby when you host (friends get the host's map). The game remembers your last map.
 
+## Survivors
+
+| Survivor | Role | Perk |
+|---|---|---|
+| Abhi | The Fixer | Nails planks twice as fast, +50% coins for repairs |
+| Mira | The Scout | Runs 12% faster, jumps higher |
+| Bruno | The Big Guy | 40% more health, kukri hits twice as hard |
+| Kiko | The Gunner | Reloads 30% faster, 25% more spare ammo |
+| Zoya | The Medic | Helps friends up twice as fast, heals sooner after a hit |
+| Dev | The Blaster | Carries 2 more sutli bombs, and they hit 50% harder |
+
 ## How it plays
 
 - Zombies climb in through boarded windows. Every hit and kill gives you your own coins: hit 10, kill 60, headshot kill 100, knife kill 130.
@@ -34,6 +45,21 @@ Pick the map on the solo screen, or in the lobby when you host (friends get the 
 - Magic Crate (950): a random gun, including Rattler, Hand Cannon and the wonder guns Spark Coil, Frost Fan and Boom Tube. It sits in one of two spots; when the rubber chicken pops out you get your coins back and the crate moves to the other spot.
 - Drink stalls: Iron Lassi (more health), Quick Chai (fast reload), Nimbu Dash (faster run), Gulab Sharbat (help up faster; alone it gets you up once).
 - Drops: Ammo Bag, Double Coins, Big Boom, One Hit, Fix All.
+- **Turbo Kiln (5000):** a round clay kiln in the last room (the Engine Shed spot on every map). Stand at it with the gun you want and hold Use: the gun is baked into a stronger one with a new name, about 2.6x damage (1.7x for the wonder guns), a 50% bigger magazine and spare ammo, a little faster fire, one more zombie per bullet, violet shots and a glowing look. Ammo for an upgraded wall gun costs 2500.
+
+  | Gun | Upgraded |
+  |---|---|
+  | Pocket Pop | Popstorm |
+  | Buzzsaw | Buzzkill |
+  | Thunder Pipe | Storm Pipe |
+  | Ranger | Star Ranger |
+  | Longshot | Moonshot |
+  | Rattler | Rattle King |
+  | Hand Cannon | Hand Howitzer |
+  | Spark Coil | Storm Coil |
+  | Frost Fan | Blizzard Fan |
+  | Boom Tube | Doom Tube |
+
 - Guns reload by themselves when the magazine runs empty (you can still reload early).
 - Waves never stop. Every 5th wave the giant Stationmaster comes.
 - Down? A friend holds Use next to you to help you up. Everyone down means game over.
@@ -61,9 +87,18 @@ All controls can be changed in **Controls** (on the title screen and in the paus
 - **Keyboard and mouse:** click an action, then press the key or mouse button you want. Taking a key that is already in use swaps the two. Mouse speed and flip up/down are there too.
 - **Controller:** PlayStation (DualShock 4, DualSense) and Xbox controllers are found by themselves, over USB or Bluetooth; press any button once. Hints use your controller's button names. Change any button, stick speed, flip up/down and vibration. The D-pad (or left stick) and ✕ / A move round the menus, ○ / B goes back.
 
-## Online co-op (up to 4)
+## Online co-op (up to 6)
 
-Press **Host game** to get a 4-letter code, the map picker and an invite link. Friends open the link, or press Join game and type the code. On GitHub Pages players connect to each other with WebRTC through the free PeerJS service; some strict mobile or office networks block these connections. The host's game is the one that counts: zombies, coins and doors are run on the host's device.
+Press **Host game** to get a 4-letter code, the map picker and an invite link. Friends open the link, or press Join game and type the code. Up to 5 friends can join; bot buddies fill a team up to 4 and step aside when friends join.
+
+- **Ping:** the lobby and the player list on the right of the screen show each friend's ping in milliseconds (green under 90, yellow under 180, red above).
+- **Smooth play:** friends and zombies are drawn a fraction of a second behind the newest update and glide between updates on a steady clock, with a short guess ahead when a packet is late. Out-of-order packets are ignored. In a test over an uneven connection, frame-to-frame jerks dropped from 27% to under 4%.
+- **FPS counter:** turn it on in the title screen or pause menu; online it also shows your ping.
+- **Connections:** on GitHub Pages players connect to each other with WebRTC through the free PeerJS service; some strict mobile or office networks block these connections. The host's game is the one that counts: zombies, coins and doors are run on the host's device, so the host should be the player with the best phone and connection.
+
+## Performance
+
+Quality is Auto by default: it starts at High and aims for 60 fps, lowering the render size first and then the quality level if a device can't keep up. Pick High, Medium or Low yourself on the title screen or in the pause menu.
 
 ## Files
 
@@ -79,4 +114,4 @@ GitHub Pages serves this repo from the `main` branch, root folder: Settings → 
 
 ## Tested
 
-Each version goes through a team pass before it is published: storyboard, design, build, tester (laptop and phone), 20 full bot matches across the maps including 4-player host/join, a benchmark, a graphics check, a review and a final approval.
+Each version goes through a team pass before it is published: storyboard, design, build, tester (laptop and phone), 20 full bot matches across the maps including 4-player and 6-player host/join, a benchmark, a graphics check, a review and a final approval.

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Dead Junction</title>
-<meta name="claude:search" content="Dead Junction is a 3D co-op zombie wave survival shooter in the browser with soft, round clay characters. Hold an abandoned railway junction at night against endless waves of zombies. Earn coins for every hit and kill, buy guns off the wall, try your luck at the Magic Crate for a random gun, open doors to new areas, drink stall perks, board up the windows, and beat the giant Stationmaster every fifth wave. Play solo with bot buddies or host and join with up to four players, on phone or laptop.">
+<meta name="claude:search" content="Dead Junction is a 3D co-op zombie wave survival shooter in the browser with soft, round clay characters. Hold an abandoned railway junction at night against endless waves of zombies. Earn coins for every hit and kill, buy guns off the wall, try your luck at the Magic Crate for a random gun, open doors to new areas, drink stall perks, board up the windows, and beat the giant Stationmaster every fifth wave. Play solo with bot buddies or host and join with up to six players, on phone or laptop. Bake your gun into a stronger one at the Turbo Kiln.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@600;700;800&display=swap">
 <style>
@@ -33,7 +33,7 @@ h1,h2,h3{font-family:'Baloo 2',Nunito,system-ui,sans-serif;margin:0;line-height:
 .seg button[aria-pressed=true]{background:var(--gold);color:#4a2200}
 .note{font-size:13px;color:var(--dim);max-width:52ch;margin:0}
 #loadbar{width:min(320px,70vw);height:10px;border-radius:6px;background:#ffffff22;overflow:hidden}#loadbar i{display:block;height:100%;width:5%;background:var(--toxic);transition:width .3s}
-.chars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%}
+.chars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
 .ch{display:grid;gap:4px;justify-items:center;padding:10px 6px;border-radius:18px;background:#ffffff14;min-height:44px;text-align:center}
 .ch[aria-pressed=true]{background:#ffc84a33;box-shadow:inset 0 0 0 3px var(--gold)}
 .ch b{font:800 18px 'Baloo 2',sans-serif}.ch i{font-style:normal;font-size:12px;color:var(--dim);line-height:1.2}
@@ -66,6 +66,9 @@ claude-share{--claude-height:40px;--claude-radius:20px}
 #coins div.me{font-size:calc(19px*var(--s));background:#ffc84a2a;box-shadow:inset 0 0 0 2px #ffc84a66}
 #coins b{color:var(--gold);font-family:'Baloo 2'}#coins em{font-style:normal;font-size:.8em;color:#ff9a8a}
 #coins .gain{color:#bfff6a;font-size:.8em}
+.png{font-style:normal;font-size:.72em;padding:1px 6px;border-radius:8px;background:#ffffff1f;color:var(--dim)}.png.ok{color:#9dff5a}.png.mid{color:#ffd34a}.png.bad{color:#ff7a6a}
+#fps{position:absolute;left:50%;top:max(6px,env(safe-area-inset-top));transform:translateX(-50%);padding:2px 10px;border-radius:10px;background:#0008;font-size:12px;color:#9dff5a}
+body.touch #fps{top:calc(max(8px,env(safe-area-inset-top)) + 64px*var(--s))}
 .br{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:grid;justify-items:end;gap:2px;text-shadow:0 3px 0 #0008}
 #ammo{font:800 calc(40px*var(--s))/1 'Baloo 2',sans-serif}#ammo small{font-size:.5em;color:var(--dim)}
 #gunN{font-size:calc(14px*var(--s));color:var(--gold)}#bombs{font-size:calc(13px*var(--s));color:var(--dim)}
@@ -162,6 +165,7 @@ body.showhome #stickHome,body.editing #stickHome{display:block}body.editing #sti
   <div class="row"><button class="soft" id="hostBtn">Host game</button><button class="soft" id="joinBtn">Join game</button><button class="soft" id="howBtn">How to play</button><button class="soft" id="ctlBtn">Controls</button></div>
   <p class="note" id="netNote">Checking whether online play is available here…</p>
   <div class="seg" id="qualSeg">Quality <button data-q="auto" aria-pressed="true">Auto</button><button data-q="2">High</button><button data-q="1">Medium</button><button data-q="0">Low</button></div>
+  <div class="seg" id="fpsSeg">FPS counter <button data-f="0">Off</button><button data-f="1">On</button></div>
 </div></div>
 
 <div id="select" class="screen shade hide"><div class="card">
@@ -169,7 +173,7 @@ body.showhome #stickHome,body.editing #stickHome{display:block}body.editing #sti
   <div class="chars" id="chars"></div>
   <p class="note" id="perkT"></p>
   <h3 style="font-size:22px">Map</h3><div class="maps" id="maps"></div><p class="note" id="mapT"></p>
-  <div class="seg" id="botSeg">Bot buddies <button data-b="0">None</button><button data-b="1">1</button><button data-b="2" aria-pressed="true">2</button><button data-b="3">3</button></div>
+  <div class="seg" id="botSeg">Bot buddies <button data-b="0">None</button><button data-b="1">1</button><button data-b="2" aria-pressed="true">2</button><button data-b="3">3</button><button data-b="4">4</button><button data-b="5">5</button></div>
   <div class="row"><button class="soft" id="selBack">Back</button><button class="big" id="selGo">Start</button></div>
 </div></div>
 
@@ -186,7 +190,7 @@ body.showhome #stickHome,body.editing #stickHome{display:block}body.editing #sti
 </div></div>
 
 <div id="how" class="panel hide"><h2>How to play <button id="howX" aria-label="Close">✕</button></h2>
-  <p class="note" style="max-width:none;margin-bottom:10px">Zombies climb in through the boarded windows. Shoot them: every hit and every kill gives you coins (headshots give more). Stand at a window and hold Use to nail the planks back. Spend your coins on guns from the wall racks, on doors to new areas, on drinks at the stalls, or at the Magic Crate for a random gun (the crate sits in one of two spots and moves when the rubber chicken pops out). Waves never stop; every fifth wave the Stationmaster comes. If you go down, a friend can hold Use next to you to help you up.</p>
+  <p class="note" style="max-width:none;margin-bottom:10px">Zombies climb in through the boarded windows. Shoot them: every hit and every kill gives you coins (headshots give more). Stand at a window and hold Use to nail the planks back. Spend your coins on guns from the wall racks, on doors to new areas, on drinks at the stalls, or at the Magic Crate for a random gun (the crate sits in one of two spots and moves when the rubber chicken pops out). Waves never stop; every fifth wave the Stationmaster comes. If you go down, a friend can hold Use next to you to help you up. In the last room the Turbo Kiln bakes the gun in your hands into a stronger one for 5000 coins: more damage, a bigger magazine and violet shots.</p>
   <div class="keys" id="howKeys"><span><b>WASD</b> move, <b>Shift</b> sprint</span><span><b>Mouse</b> look (click to lock)</span><span><b>Left click</b> shoot, <b>right</b> aim</span><span><b>Space</b> jump</span><span><b>R</b> reload, <b>Q / wheel</b> swap gun</span><span><b>E</b> hold to use, buy, repair, help up</span><span><b>V</b> kukri knife</span><span><b>G</b> sutli bomb</span><span><b>P / Esc</b> pause</span><span><b>Gamepad</b> works too</span></div>
   <p class="note" style="max-width:none;margin-top:8px">Phone: left thumb moves (push far to sprint), drag the right side to look. Drag on the Fire button to look while shooting. Buttons for jump, reload, swap, use, knife and bomb.</p>
 </div>
@@ -229,7 +233,7 @@ body.showhome #stickHome,body.editing #stickHome{display:block}body.editing #sti
     <div class="hpw"><div class="bar"><i id="hpB"></i></div></div><div id="perks"></div><div id="pups"></div></div>
   <div class="tr"><div id="coins"></div></div>
   <div class="br"><div id="ammo">8<small> / 64</small></div><div id="gunN">Pocket Pop</div><div id="bombs"></div></div>
-  <button id="pauseBtn" aria-label="Pause">II</button>
+  <button id="pauseBtn" aria-label="Pause">II</button><div id="fps" class="hide"></div>
   <div id="hint"></div>
   <div id="bar2"><p id="bar2T"></p><div class="bar"><i id="bar2B"></i></div></div>
   <div class="touchpad">
@@ -245,6 +249,7 @@ body.showhome #stickHome,body.editing #stickHome{display:block}body.editing #sti
 
 <div id="pause" class="screen shade hide"><div class="card"><h2 style="font-size:40px">Paused</h2><button class="big" id="resume">Resume</button>
   <div class="seg" id="qualSeg2">Quality <button data-q="auto">Auto</button><button data-q="2">High</button><button data-q="1">Medium</button><button data-q="0">Low</button></div>
+  <div class="seg" id="fpsSeg2">FPS counter <button data-f="0">Off</button><button data-f="1">On</button></div>
   <div class="seg" id="sensSeg">Look speed <button data-v=".6">Slow</button><button data-v="1" aria-pressed="true">Normal</button><button data-v="1.5">Fast</button></div>
   <p class="note" id="pauseNote"></p><div class="row"><button class="soft" id="ctlBtn2">Controls</button><button class="soft" id="quit">Quit to menu</button></div></div></div>
 
@@ -1350,6 +1355,13 @@ const GUNS = {
 const GUNIDS = Object.keys(GUNS);
 GUNIDS.forEach((k, i) => { GUNS[k].id = k; GUNS[k].idx = i; });
 const BOXPOOL = GUNIDS.filter(k => k !== 'pop');
+// the Turbo Kiln bakes a gun into a stronger one: more damage, bigger magazine, a new shot colour
+const UPNAME = {pop: 'Popstorm', buzz: 'Buzzkill', thunder: 'Storm Pipe', ranger: 'Star Ranger', long: 'Moonshot', rattler: 'Rattle King', cannon: 'Hand Howitzer', spark: 'Storm Coil', frost: 'Blizzard Fan', boom: 'Doom Tube'};
+const UPCOST = 5000, UPAMMO = 2500;
+const gunName = g => g && g.up ? UPNAME[g.id] : GUNS[g ? g.id : 'pop'].name;
+const upDmg = g => g && g.up ? (GUNS[g.id].wonder ? 1.7 : 2.6) : 1;
+const magOf = g => Math.round(GUNS[g.id].mag * (g.up ? 1.5 : 1));
+const UPCOL = [2.6, 1.1, 3.8], UPCOL2 = [1.2, 3.2, 3.6]; // violet tracers, cyan sparks
 function gunGeo(id) {
   const L = [], P = (g, c, ...t) => L.push(tint(g, c, ...t)), rz = Math.PI / 2;
   const grip = c => P(CAP(.045, .12, 6), c, 0, -.08, -.02, 1, 1, 1, .35);
@@ -1375,7 +1387,10 @@ const LOOKS = [
   {id: 'mira', name: 'Mira', role: 'The Scout', perk: 'Runs 12% faster, jumps higher', skin: 0x8d5a3c, hair: 0x241612, top: 0x2fb5a8, under: 0x2fb5a8, pants: 0xf08a3a, shoe: 0x6a4030, extra: 'buns'},
   {id: 'bruno', name: 'Bruno', role: 'The Big Guy', perk: '40% more health, kukri hits twice as hard', skin: 0xf0c49a, hair: 0xc8642c, top: 0xd8423a, under: 0xd8423a, pants: 0x3a64b0, shoe: 0x3a2a20, extra: 'beard'},
   {id: 'kiko', name: 'Kiko', role: 'The Gunner', perk: 'Reloads 30% faster, 25% more spare ammo', skin: 0xf3d2b4, hair: 0xb064d8, top: 0xf3c632, under: 0xf3c632, pants: 0x4c9a54, shoe: 0xe6e6e0, extra: 'goggles'},
+  {id: 'zoya', name: 'Zoya', role: 'The Medic', perk: 'Helps friends up twice as fast, heals sooner after a hit', skin: 0xc68a5e, hair: 0x2a1a14, top: 0xf2f0ea, under: 0xf2f0ea, pants: 0x3a4a6a, shoe: 0xd84a4a, extra: 'pony'},
+  {id: 'dev', name: 'Dev', role: 'The Blaster', perk: 'Carries 2 more sutli bombs, and they hit 50% harder', skin: 0xa86e4a, hair: 0x121010, top: 0x3a8a6a, under: 0x3a8a6a, pants: 0x2a2a30, shoe: 0xf2f2ee, extra: 'cap'},
 ];
+const NLOOK = LOOKS.length;
 function makeSurvivor(look) {
   const root = new THREE.Group(), J = {}, parts = {}, eyes = [];
   const jn = (name, parent, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); (parent ? J[parent] : root).add(g); J[name] = g; parts[name] = []; return g; };
@@ -1387,6 +1402,8 @@ function makeSurvivor(look) {
   P('torso', S(.3, 22, 16), look.top, 0, .27, 0, 1.02 * big * slim, 1.08 * big, .86 * big);
   if (look.id === 'abhi') { P('torso', S(.2, 16, 12), look.under, 0, .25, .17, .85, 1.15, .5); for (const s of [-1, 1]) P('torso', CAP(.045, .32, 8), look.top, s * .13, .27, .225, 1, 1, 1, 0, 0, s * .12); }
   if (look.id === 'kiko') { P('torso', S(.1, 10, 8), 0xf7f7f0, 0, .48, .17, 1.6, .5, .6); for (const y of [.18, .3]) P('torso', S(.03, 8, 6), 0xffffff, 0, y, .27); }
+  if (look.id === 'zoya') { P('torso', RB(.14, .04, .02, .01), 0xd83a3a, -.12, .38, .26); P('torso', RB(.04, .14, .02, .01), 0xd83a3a, -.12, .38, .26); }
+  if (look.id === 'dev') for (let i = 0; i < 3; i++) P('torso', CAP(.045, .12, 6), 0xc8503a, -.18 + i * .07, .2, .24, 1, 1, 1, 0, 0, .9);
   if (look.id === 'mira') P('torso', new THREE.TorusGeometry(.2, .05, 8, 18), 0x6a3a22, 0, .05, 0, 1.25, 1, 1.1, Math.PI / 2, 0, 0); // belt pouch strap
   // head
   P('head', S(.3, 26, 18), look.skin, 0, .26, 0, 1, .97, .95);
@@ -1405,6 +1422,14 @@ function makeSurvivor(look) {
     P('head', new THREE.SphereGeometry(.315, 24, 14, 0, Math.PI * 2, 0, Math.PI * .45), look.hair, 0, .29, -.03, 1, 1, 1.02, -.18);
     for (const s of [-1, 1]) P('head', S(.13, 14, 10), look.hair, s * .22, .55, -.05);
     P('head', new THREE.TorusGeometry(.3, .045, 8, 24, Math.PI), 0xf04a6a, 0, .38, 0, 1, 1, 1, -.25, 0, 0);
+  } else if (look.extra === 'pony') {
+    P('head', new THREE.SphereGeometry(.318, 24, 14, 0, Math.PI * 2, 0, Math.PI * .47), look.hair, 0, .28, -.03, 1.02, 1, 1.02, -.15);
+    P('head', CAP(.09, .3, 8), look.hair, 0, .36, -.36, 1, 1, 1, .9); P('head', S(.1, 10, 8), look.hair, 0, .2, -.45);
+    P('head', new THREE.TorusGeometry(.305, .035, 8, 26), 0xd84a4a, 0, .44, -.02, 1, 1, 1, Math.PI / 2 - .3, 0, 0);
+  } else if (look.extra === 'cap') {
+    P('head', new THREE.SphereGeometry(.315, 24, 14, 0, Math.PI * 2, 0, Math.PI * .4), look.hair, 0, .29, -.02, 1.02, 1, 1.02, -.1);
+    P('head', new THREE.SphereGeometry(.33, 22, 12, 0, Math.PI * 2, 0, Math.PI * .42), 0xf08a3a, 0, .33, -.01, 1, 1, 1, -.12);
+    P('head', S(.2, 14, 8), 0xf08a3a, 0, .4, -.3, 1.3, .18, 1.1); P('head', S(.05, 8, 6), 0xf4f0e8, 0, .66, -.03);
   } else if (look.extra === 'beard') {
     P('head', S(.3, 20, 14), look.hair, 0, .12, .1, 1.05, .7, .85);
     P('head', S(.2, 14, 10), look.skin, 0, .2, .2, 1, .7, .8);
@@ -1490,7 +1515,7 @@ function poseSurvivor(C, p, dt) {
   C.blinkT -= dt; const bl = C.blinkT < .12 ? .15 : 1; if (C.blinkT < 0) C.blinkT = 2 + Math.random() * 3;
   J.face.scale.y = mix(J.face.scale.y, bl, .6);
   const g = a === 'down' || a === 'drink' || a === 'cheer' ? null : p.gun;
-  for (const [id, m] of Object.entries(C.guns)) m.visible = id === g;
+  for (const [id, m] of Object.entries(C.guns)) { m.visible = id === g; if (id === g) m.material = p.gunUp ? UPMAT : CLAYV; }
   C.knife.visible = a === 'knife';
 }
 
@@ -1685,6 +1710,24 @@ const PUPPOOL = [];
 function pupMesh(k) { let m = PUPPOOL.find(q => !q.used && q.k === k); if (!m) { const base = PUPMESH[PUPIDS.indexOf(k)]; const g = base.g.clone(); scene.add(g); m = {k, g, ring: g.children[1]}; PUPPOOL.push(m); } m.used = true; m.g.visible = true; return m; }
 function pupFree(m) { m.used = false; m.g.visible = false; }
 
+/* ───────── the Turbo Kiln: a round clay kiln in the last room that upgrades your gun for 5000 coins ───────── */
+const UPMAT = CLAYV.clone(); UPMAT.color = new THREE.Color(1, .82, 1.1); UPMAT.emissive = new THREE.Color(0x7a2aff); UPMAT.emissiveIntensity = .55;
+const KILN = {x: 10, z: 32.6, area: 'S', g: new THREE.Group(), glow: null, ring: null};
+{
+  const L = [], GLW = [];
+  L.push(tint(S(1.05, 22, 16), 0xb8643a, 0, 1, 0, 1, .95, .9), tint(new THREE.CylinderGeometry(1.1, 1.2, .5, 22), 0x7a3a24, 0, .25, 0));
+  L.push(tint(new THREE.CylinderGeometry(.22, .28, 1, 14), 0x7a3a24, .35, 2.1, -.2), tint(new THREE.TorusGeometry(.26, .06, 8, 16), 0x3a2a24, .35, 2.6, -.2, 1, 1, 1, Math.PI / 2));
+  L.push(tint(new THREE.TorusGeometry(.48, .09, 10, 24, Math.PI), 0x3a2a24, 0, .95, .78, 1, 1.15, 1));
+  for (const s of [-1, 1]) L.push(tint(new THREE.TorusGeometry(.2, .07, 8, 14), 0xe0b040, s * .78, 1.05, .45, 1, 1, 1, 0, s * .9));
+  GLW.push(tint(S(.44, 16, 10), 0xb050ff, 0, .95, .74, 1, 1.15, .25));
+  const body = new THREE.Mesh(merge(L), CLAYP); body.castShadow = body.receiveShadow = true; KILN.g.add(body);
+  const gm = new THREE.MeshBasicMaterial({vertexColors: true}); gm.color.setScalar(2.4); KILN.glow = new THREE.Mesh(merge(GLW), gm); KILN.g.add(KILN.glow);
+  KILN.ring = new THREE.Mesh(new THREE.TorusGeometry(1.35, .05, 8, 40).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({color: new THREE.Color(0xb050ff).multiplyScalar(2)})); KILN.ring.position.y = .08; KILN.g.add(KILN.ring);
+  KILN.g.position.set(KILN.x, 0, KILN.z); KILN.g.rotation.y = Math.PI; scene.add(KILN.g);
+  capC(KILN.x, KILN.z, .95, 2.2);
+  const sg = labelSprite('Turbo Kiln', '#d8a0ff', UPCOST + ''); sg.position.set(KILN.x, 2.9, KILN.z - .4); sg.scale.set(2.2, 1.1, 1); scene.add(sg); KILN.sign = sg;
+}
+
 /* ===== fx.js ===== */
 /* ───────── particles, stones in flight, floating numbers ───────── */
 function makeParticles(n, additive) {
@@ -1807,7 +1850,7 @@ function ambient(dt, cx, cz) {
    2) anywhere else (GitHub Pages or any plain site): WebRTC through PeerJS, the host is the hub.
    Either way each player publishes one "presence" object and sees everyone else's.
    The host runs the zombies, coins, doors, crate and waves and sends compact state ~12 times a second. ───────── */
-const NET = {mode: 'solo', kind: null, room: null, nr: null, code: '', me: null, peers: [], seq: 0, acts: [], unsub: [], status: '', bytes: 0, maxBytes: 0, sendN: 0, recvN: 0, avail: null, rate: 1 / 12};
+const NET = {others: {}, ping: 0, mode: 'solo', kind: null, room: null, nr: null, code: '', me: null, peers: [], seq: 0, acts: [], unsub: [], status: '', bytes: 0, maxBytes: 0, sendN: 0, recvN: 0, avail: null, rate: 1 / 12};
 let roomPromise = null;
 function getRoom() {
   if (!roomPromise) roomPromise = (async () => {
@@ -2052,7 +2095,7 @@ const PADACTS = ACTS.filter(a => !['up', 'down', 'left', 'right'].includes(a[0])
 const DEF_KEYS = {up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', fire: 'Mouse0', aim: 'Mouse2', jump: 'Space', sprint: 'ShiftLeft', reload: 'KeyR', use: 'KeyE', swap: 'KeyQ', knife: 'KeyV', bomb: 'KeyG', pause: 'KeyP'};
 const DEF_PAD = {fire: 7, aim: 6, jump: 0, sprint: 10, reload: 12, use: 2, swap: 3, knife: 1, bomb: 5, pause: 9};
 const TOUCH_IDS = ['tFire', 'tJump', 'tReload', 'tUse', 'tSwap', 'tKnife', 'tBomb', 'pauseBtn'];
-const CTRL_DEF = () => ({keys: {...DEF_KEYS}, msens: 1, minv: false, pad: {...DEF_PAD}, psens: 1, pinv: false, rumble: true, style: 'auto', touch: {land: {}, port: {}}, tsize: 1, talpha: 1, tsens: 1, tinv: false, stick: 'float', stickPos: {land: [.17, .7], port: [.22, .8]}});
+const CTRL_DEF = () => ({keys: {...DEF_KEYS}, msens: 1, minv: false, pad: {...DEF_PAD}, psens: 1, pinv: false, rumble: true, style: 'auto', touch: {land: {}, port: {}}, tsize: 1, talpha: 1, tsens: 1, tinv: false, stick: 'float', stickPos: {land: [.17, .7], port: [.22, .8]}, fps: false});
 const CTRL = CTRL_DEF();
 try { const v = JSON.parse(localStorage.getItem(CTRL_KEY) || 'null'); if (v && typeof v === 'object') { for (const k of Object.keys(CTRL)) if (v[k] !== undefined && typeof v[k] === typeof CTRL[k]) CTRL[k] = typeof CTRL[k] === 'object' ? {...CTRL[k], ...v[k]} : v[k]; } } catch (_) {}
 const saveCtrl = () => { try { localStorage.setItem(CTRL_KEY, JSON.stringify(CTRL)); } catch (_) {} };
@@ -2255,12 +2298,15 @@ const waveScale = () => 1 + .22 * Math.max(0, G.wave - 1);
 
 /* ───────── players ───────── */
 let nextPid = 1;
+const PCOLS = ['#ffc84a', '#5ad0ff', '#ff7a6a', '#b48cff', '#7aff9a', '#ff9ad8'];
+const bombCap = p => lookOf(p) === 'dev' ? 6 : 4;
 function makePlayer(o) {
   const look = LOOKS[o.ch || 0];
   const p = Object.assign({id: nextPid++, ch: 0, name: look.name, x: rr(-3, 3), z: rr(-1, 2), y: 0, vy: 0, air: false, yaw: Math.PI, pitch: 0, vx: 0, vz: 0, hp: 150, maxhp: 150, down: false, downT: 0, dead: false,
     anim: 'idle', animT: 0, animD: 1, animK: 0, isBot: false, isLocal: false, remote: false, peer: null, slot: 0,
     guns: [{id: 'pop', mag: 8, res: 72}], cur: 0, fireCD: 0, reloadT: 0, swapT: 0, kick: 0, bombs: 2, knifeCD: 0, perks: 0, coins: 500, hurtT: 0, lastHurt: -9, stamina: 4, sprint: false, firing: false, firingT: 0,
-    useT: 0, useKey: '', repairT: 0, speedNow: 0, stats: {kills: 0, heads: 0, downs: 0, revives: 0, earned: 0, repairs: 0}, color: ['#ffc84a', '#5ad0ff', '#ff7a6a', '#b48cff'][(o.slot || 0) % 4]}, o);
+    useT: 0, useKey: '', repairT: 0, speedNow: 0, stats: {kills: 0, heads: 0, downs: 0, revives: 0, earned: 0, repairs: 0}, color: PCOLS[(o.slot || 0) % PCOLS.length]}, o);
+  if (lookOf(p) === 'dev') p.bombs = 4;
   p.maxhp = maxHpOf(p); p.hp = p.maxhp;
   p.C = makeSurvivor(look); p.C.ring.material = p.C.ring.material.clone(); p.C.ring.material.color.set(p.color);
   scene.add(p.C.root);
@@ -2275,7 +2321,7 @@ const maxHpOf = p => (hasPerk(p, 'lassi') ? 250 : 150) * (lookOf(p) === 'bruno' 
 const speedOf = p => 4.7 * (lookOf(p) === 'mira' ? 1.12 : 1) * (hasPerk(p, 'nimbu') ? 1.1 : 1);
 const gunOf = p => p.guns[p.cur] || p.guns[0];
 const reloadOf = (p, g) => GUNS[g.id].reload * (hasPerk(p, 'chai') ? .5 : 1) * (lookOf(p) === 'kiko' ? .7 : 1);
-const resOf = (p, id) => Math.round(GUNS[id].res * (lookOf(p) === 'kiko' ? 1.25 : 1));
+const resOf = (p, id, up) => Math.round(GUNS[id].res * (lookOf(p) === 'kiko' ? 1.25 : 1) * (up ? 1.5 : 1));
 const standing = () => G.players.filter(p => !p.down && !p.dead);
 const alivePlayers = standing;
 
@@ -2291,10 +2337,10 @@ function stepPlayer(p, I, dt) {
     return;
   }
   // regen after a short rest
-  if (!p.remote && G.sim - p.lastHurt > 4 && p.hp < p.maxhp) p.hp = Math.min(p.maxhp, p.hp + dt * 60);
+  if (!p.remote && G.sim - p.lastHurt > (lookOf(p) === 'zoya' ? 2.5 : 4) && p.hp < p.maxhp) p.hp = Math.min(p.maxhp, p.hp + dt * 60);
   const g = gunOf(p), Gd = GUNS[g.id];
   // reload and swap timers
-  if (p.reloadT > 0) { p.reloadT -= dt; if (p.reloadT <= 0) { const need = Gd.mag - g.mag, take = Math.min(need, g.res); g.mag += take; g.res -= take; p.anim = 'idle'; } }
+  if (p.reloadT > 0) { p.reloadT -= dt; if (p.reloadT <= 0) { const need = magOf(g) - g.mag, take = Math.min(need, g.res); g.mag += take; g.res -= take; p.anim = 'idle'; } }
   if (p.swapT > 0) p.swapT -= dt;
   // empty magazine: reload by itself as soon as the gun is free
   if (!p.remote && g.mag === 0 && g.res > 0 && p.reloadT <= 0 && p.swapT <= 0 && p.fireCD <= 0 && p.anim !== 'use' && p.anim !== 'drink') startReload(p);
@@ -2353,20 +2399,20 @@ function shoot(p, o, d) {
   const g = gunOf(p), Gd = GUNS[g.id];
   if (p.down || p.dead || p.reloadT > 0 || p.swapT > 0 || p.fireCD > 0 || p.sprint) return false;
   if (g.mag <= 0) { if (g.res > 0) startReload(p); else if (p.isLocal) { sfx('empty'); p.fireCD = .25; } return false; }
-  g.mag--; p.fireCD = Gd.rate; p.kick = Math.min(1.5, p.kick + Gd.kick); p.firingT = .15;
+  g.mag--; p.fireCD = Gd.rate * (g.up ? .88 : 1); p.kick = Math.min(1.5, p.kick + Gd.kick); p.firingT = .15;
   if (p.isLocal) rumble(clamp(Gd.kick * .5, .05, .7), clamp(Gd.kick * .8, .15, .9), Gd.auto ? 50 : 90);
   const muz = muzzlePos(p);
   sfx(Gd.snd, p.isLocal ? 1 : .35);
-  const wk = (G.insta > 0 ? 1e6 : 1), scale = Gd.wonder ? waveScale() : 1;
+  const up = !!g.up, wk = (G.insta > 0 ? 1e6 : 1) * upDmg(g), scale = Gd.wonder ? waveScale() : 1;
   if (Gd.wonder === 'splash') { // a rocket that bursts where it lands
     const wd = wallDist3(o.x, o.y, o.z, d.x, d.y, d.z, Gd.range), hz = rayZombies(o.x, o.y, o.z, d.x, d.y, d.z, wd)[0], t = hz ? hz.t : wd;
     const ex = o.x + d.x * t, ey = o.y + d.y * t, ez = o.z + d.z * t;
     muzzle(muz.x, muz.y, muz.z, .9);
-    LOBS.push({x0: muz.x, y0: muz.y, z0: muz.z, x1: ex, y1: ey, z1: ez, t: 0, dur: Math.max(.08, t / 34), arc: .2, fuse: 0, onHit: () => explode(p, ex, ez, 4.2, Gd.dmg * scale, 4)});
+    LOBS.push({x0: muz.x, y0: muz.y, z0: muz.z, x1: ex, y1: ey, z1: ez, t: 0, dur: Math.max(.08, t / 34), arc: .2, fuse: 0, onHit: () => explode(p, ex, ez, up ? 5 : 4.2, Gd.dmg * scale * upDmg(g), 4)});
     return true;
   }
   if (Gd.wonder === 'cone') { // frost spray: everything in a short cone takes damage and slows down
-    muzzle(muz.x, muz.y, muz.z, .6, [1.4, 2.4, 3.2]);
+    muzzle(muz.x, muz.y, muz.z, .6, up ? UPCOL : [1.4, 2.4, 3.2]);
     const hl = Math.hypot(d.x, d.z) || 1, fx = d.x / hl, fz = d.z / hl; frostFx(muz.x, muz.y, muz.z, fx, fz);
     for (const z of G.zombies) {
       if (z.st === 'die') continue; const dx = z.x - p.x, dz = z.z - p.z, dist = Math.hypot(dx, dz); if (dist > Gd.range || dist < .1) continue;
@@ -2376,7 +2422,7 @@ function shoot(p, o, d) {
     }
     return true;
   }
-  const pellets = Gd.pellets || 1, spr = Gd.spread * (p.aiming ? .4 : 1) * (p.air ? 1.8 : 1) * (p.isBot ? 1.3 : 1) + (p.speedNow > 1 ? Gd.spread * .5 : 0);
+  const pellets = Gd.pellets || 1, spr = Gd.spread * (up ? .8 : 1) * (p.aiming ? .4 : 1) * (p.air ? 1.8 : 1) * (p.isBot ? 1.3 : 1) + (p.speedNow > 1 ? Gd.spread * .5 : 0);
   let any = false;
   for (let i = 0; i < pellets; i++) {
     const dx = d.x + rr(-spr, spr), dy = d.y + rr(-spr, spr) * .7, dz = d.z + rr(-spr, spr), l = Math.hypot(dx, dy, dz), ux = dx / l, uy = dy / l, uz = dz / l;
@@ -2390,11 +2436,11 @@ function shoot(p, o, d) {
       if (p.isLocal || !G.headless) hitFeedback(z, h.head, hx, hy, hz, p.isLocal);
       end = h.t; any = true;
       if (Gd.wonder === 'chain') { chainSpark(p, z, Gd.dmg * scale * wk, hx, hy, hz); break; }
-      if (++n >= (Gd.pierce || 1)) break;
+      if (++n >= (Gd.pierce || 1) + (up ? 1 : 0)) break;
     }
-    if (!G.headless) { const ex = o.x + ux * end, ey = o.y + uy * end, ez = o.z + uz * end; if (Gd.wonder === 'chain') bolt(muz.x, muz.y, muz.z, ex, ey, ez); else tracer(muz.x, muz.y, muz.z, ex, ey, ez); if (!hits.length && end < Gd.range - .5) burst(PN, ex, ey, ez, 3, 1.5, .3, .12, FXC.dust, 6, .5); }
+    if (!G.headless) { const ex = o.x + ux * end, ey = o.y + uy * end, ez = o.z + uz * end; if (Gd.wonder === 'chain') bolt(muz.x, muz.y, muz.z, ex, ey, ez); else tracer(muz.x, muz.y, muz.z, ex, ey, ez, up ? UPCOL : undefined, up ? .1 : .07); if (!hits.length && end < Gd.range - .5) burst(PN, ex, ey, ez, 3, 1.5, .3, .12, FXC.dust, 6, .5); }
   }
-  if (!G.headless) muzzle(muz.x, muz.y, muz.z, pellets > 1 ? .9 : Gd.wonder ? .7 : .5, Gd.wonder === 'chain' ? [1.2, 2.2, 4] : null);
+  if (!G.headless) muzzle(muz.x, muz.y, muz.z, (pellets > 1 ? .9 : Gd.wonder ? .7 : .5) * (up ? 1.25 : 1), up ? UPCOL : Gd.wonder === 'chain' ? [1.2, 2.2, 4] : null);
   if (p.isLocal) { CAM.recoil += Gd.kick * .012; shake(Gd.kick * .05); }
   return any;
 }
@@ -2424,7 +2470,7 @@ function hitFeedback(z, head, x, y, zz, mine) {
   goo(x, y, zz, head ? 10 : 5, head);
   if (mine) { HITM.t = .12; HITM.head = head; sfx(head ? 'head' : 'hit', .9); }
 }
-function startReload(p) { const g = gunOf(p); if (p.reloadT > 0 || g.res <= 0 || g.mag >= GUNS[g.id].mag || p.down) return; p.reloadT = p.reloadD = reloadOf(p, g); p.anim = 'reload'; sfx('reload', p.isLocal ? 1 : .3); }
+function startReload(p) { const g = gunOf(p); if (p.reloadT > 0 || g.res <= 0 || g.mag >= magOf(g) || p.down) return; p.reloadT = p.reloadD = reloadOf(p, g); p.anim = 'reload'; sfx('reload', p.isLocal ? 1 : .3); }
 function swapGun(p, to) { if (p.guns.length < 2 || p.down) return; const n = to ?? (p.cur + 1) % p.guns.length; if (n === p.cur || !p.guns[n]) return; p.cur = n; p.reloadT = 0; p.swapT = .45; startAnim(p, 'swap', .45); sfx('swap', p.isLocal ? 1 : .3); }
 function knife(p) {
   if (p.down || p.dead || p.knifeCD > 0) return; p.knifeCD = .6; startAnim(p, 'knife', .45); sfx('knife', p.isLocal ? 1 : .3);
@@ -2436,7 +2482,7 @@ function throwBomb(p, o, d) {
   if (p.down || p.dead || p.bombs <= 0) return; p.bombs--; startAnim(p, 'throw', .4); sfx('fuse', p.isLocal ? 1 : .3);
   const hl = Math.hypot(d.x, d.z) || 1, dist = clamp(12 + d.y * 10, 5, 16), wd = rayWalls(p.x, p.z, d.x / hl, d.z / hl, dist, 1.2), t = Math.max(1, wd - .6);
   const tx = p.x + d.x / hl * t, tz = p.z + d.z / hl * t, sc = waveScale();
-  lob(p.x, p.y + 1.6, p.z, tx, .15, tz, () => explode(p, tx, tz, 4.5, 260 * sc, 4), .7);
+  lob(p.x, p.y + 1.6, p.z, tx, .15, tz, () => explode(p, tx, tz, 4.5, 260 * sc * (lookOf(p) === 'dev' ? 1.5 : 1), 4), .7);
   if (G.net === 'client' && p.isLocal) netAct(['bm', Math.round(tx * 10), Math.round(tz * 10)]);
 }
 
@@ -2444,14 +2490,15 @@ function throwBomb(p, o, d) {
 function useTargetOf(p) {
   if (p.down || p.dead) return null;
   const d = G.players.find(q => q !== p && q.down && !q.dead && Math.hypot(q.x - p.x, q.z - p.z) < 2);
-  if (d) return {k: 'revive', who: d, hold: hasPerk(p, 'sharbat') ? 1.5 : 3, label: `help ${d.name} up`};
+  if (d) return {k: 'revive', who: d, hold: 3 * (hasPerk(p, 'sharbat') ? .5 : 1) * (lookOf(p) === 'zoya' ? .5 : 1), label: `help ${d.name} up`};
   const C = G.crate, sp = CRATE_SPOTS[C.spot];
   if (Math.hypot(sp.x - p.x, sp.z - p.z) < 2.6 && areaOpen(sp.area)) {
     if (C.st === 'show' && C.owner === p.id && C.gun) return {k: 'take', label: `take the ${GUNS[C.gun].name}`};
     if (C.st === 'idle') return {k: 'crate', cost: 950, label: 'try the Magic Crate', key: 'crate'};
   }
+  if (areaOpen(KILN.area) && Math.hypot(KILN.x - p.x, KILN.z - p.z) < 2.5) { const g = gunOf(p); if (g.up) return {k: 'had', label: `Your ${gunName(g)} is already upgraded`}; return {k: 'kiln', cost: UPCOST, label: `upgrade your ${GUNS[g.id].name} at the Turbo Kiln`}; }
   for (const D of DOORS) if (!D.open && Math.hypot(D.x - p.x, D.z - p.z) < 3.2) return {k: 'door', D, cost: D.cost, label: `open the way to the ${D.name}`};
-  for (let i = 0; i < RACKS.length; i++) { const R = RACKS[i]; if (!areaOpen(R.area) || Math.hypot(R.x + R.ux * .8 - p.x, R.z + R.uz * .8 - p.z) > 1.9) continue; const have = p.guns.some(g => g.id === R.gun); return {k: 'rack', i, R, cost: have ? Math.round(GUNS[R.gun].cost / 2) : GUNS[R.gun].cost, label: have ? `buy ${GUNS[R.gun].name} ammo` : `buy the ${GUNS[R.gun].name}`}; }
+  for (let i = 0; i < RACKS.length; i++) { const R = RACKS[i]; if (!areaOpen(R.area) || Math.hypot(R.x + R.ux * .8 - p.x, R.z + R.uz * .8 - p.z) > 1.9) continue; const hg = p.guns.find(g => g.id === R.gun), have = !!hg; return {k: 'rack', i, R, cost: hg && hg.up ? UPAMMO : have ? Math.round(GUNS[R.gun].cost / 2) : GUNS[R.gun].cost, label: have ? `buy ${GUNS[R.gun].name} ammo` : `buy the ${GUNS[R.gun].name}`}; }
   for (const [k, D] of Object.entries(DRINKS)) { if (!areaOpen(D.area) || Math.hypot(D.x - p.x, D.z - p.z) > 2.2) continue; if (hasPerk(p, k)) return {k: 'had', label: `${D.name}: already had it`}; return {k: 'drink', id: k, cost: D.cost, label: `drink ${D.name} (${D.desc})`}; }
   for (const W of WINDOWS) { if (!areaOpen(W.area) || W.planks >= 6) continue; if (Math.hypot(W.inn.x - p.x, W.inn.z - p.z) < 2.3) return {k: 'repair', W, label: 'nail the planks back'}; }
   return null;
@@ -2474,6 +2521,7 @@ function playerUse(p, held, dt) {
   else if (t.k === 'drink') requestAct(p, ['bk', DRINKIDS.indexOf(t.id)]);
   else if (t.k === 'crate') requestAct(p, ['bc']);
   else if (t.k === 'take') requestAct(p, ['tk']);
+  else if (t.k === 'kiln') requestAct(p, ['up', GUNS[gunOf(p).id].idx]);
 }
 const coinsOf = p => p.coins;
 const areaOpen = k => k === 'P' || DOORS.some(D => D.open && D.links.includes(k));
@@ -2493,7 +2541,7 @@ function applyAct(p, a) {
   } else if (k === 'bd') { // open a door
     const D = DOORS[a[1]]; if (!D || D.open || p.coins < D.cost) return; p.coins -= D.cost; openDoor(D); fxPush(4, D.id, p.id);
   } else if (k === 'bg') { // buy a gun or its ammo off the wall
-    const R = RACKS[a[1]]; if (!R) return; const have = p.guns.find(g => g.id === R.gun), cost = have ? Math.round(GUNS[R.gun].cost / 2) : GUNS[R.gun].cost;
+    const R = RACKS[a[1]]; if (!R) return; const have = p.guns.find(g => g.id === R.gun), cost = have && have.up ? UPAMMO : have ? Math.round(GUNS[R.gun].cost / 2) : GUNS[R.gun].cost;
     if (p.coins < cost) return; p.coins -= cost; give(p, have ? 'ammo1' : 'gun', R.gun); fxPush(5, p.id, GUNS[R.gun].idx, have ? 1 : 0);
   } else if (k === 'bk') { // a drink
     const id = DRINKIDS[a[1]], D = DRINKS[id]; if (!D || hasPerk(p, id) || p.coins < D.cost) return; p.coins -= D.cost; give(p, 'perk', id); fxPush(7, p.id, a[1]);
@@ -2502,6 +2550,10 @@ function applyAct(p, a) {
     C.chicken = C.uses >= C.moveAt; C.gun = C.chicken ? null : rollGun(p); fxPush(8, 0, p.id);
   } else if (k === 'tk') {
     const C = G.crate; if (C.st !== 'show' || C.owner !== p.id || !C.gun) return; give(p, 'gun', C.gun); C.st = 'close'; C.t = 0; fxPush(8, 2, p.id);
+  } else if (k === 'up') { // the Turbo Kiln: the gun named in the request, if the player holds it and it is not done yet
+    const id = GUNIDS[a[1]]; if (!id || p.coins < UPCOST || !areaOpen(KILN.area) || Math.hypot(KILN.x - p.x, KILN.z - p.z) > 3.4) return;
+    if (p.remote ? p.gun !== id || p.gunUp || G.sim - (p.upT ?? -9) < 3 : !p.guns.some(q => q.id === id && !q.up)) return;
+    p.coins -= UPCOST; p.upT = G.sim; give(p, 'upgrade', id); fxPush(12, p.id, a[1]);
   } else if (k === 'r') { // help someone up
     const t = String(a[1]).startsWith('p') ? G.players.find(q => 'p' + q.id === a[1]) : G.players.find(q => q.peer === a[1]);
     if (!t || !t.down || t.dead) return; p.stats.revives++; G.stats.revives = (G.stats.revives || 0) + 1; addCoins(p, 30);
@@ -2522,11 +2574,12 @@ function give(p, kind, v) {
 function receive(p, kind, v) {
   if (kind === 'gun') {
     const have = p.guns.find(g => g.id === v);
-    if (have) { have.mag = GUNS[v].mag; have.res = resOf(p, v); }
+    if (have) { have.mag = magOf(have); have.res = resOf(p, v, have.up); }
     else { const g = {id: v, mag: GUNS[v].mag, res: resOf(p, v)}; if (p.guns.length < 2) { p.guns.push(g); p.cur = p.guns.length - 1; } else p.guns[p.cur] = g; p.reloadT = 0; startAnim(p, 'swap', .45); }
     if (p.isLocal) { toast(`You got the ${GUNS[v].name}`); sfx('buy'); }
-  } else if (kind === 'ammo1') { const g = p.guns.find(q => q.id === v); if (g) { g.mag = GUNS[v].mag; g.res = resOf(p, v); } if (p.isLocal) { toast('Ammo bought'); sfx('buy'); } }
-  else if (kind === 'ammo') { for (const g of p.guns) { g.mag = GUNS[g.id].mag; g.res = resOf(p, g.id); } p.bombs = Math.max(p.bombs, 4); }
+  } else if (kind === 'upgrade') { const g = p.guns.find(q => q.id === v); if (g) { g.up = 1; g.mag = magOf(g); g.res = resOf(p, v, 1); } startAnim(p, 'swap', .6); if (p.isLocal) { toast(`Your ${GUNS[v].name} is now the ${UPNAME[v]}!`, 3); sfx('pup'); rumble(.8, .8, 300); } }
+  else if (kind === 'ammo1') { const g = p.guns.find(q => q.id === v); if (g) { g.mag = magOf(g); g.res = resOf(p, v, g.up); } if (p.isLocal) { toast('Ammo bought'); sfx('buy'); } }
+  else if (kind === 'ammo') { for (const g of p.guns) { g.mag = magOf(g); g.res = resOf(p, g.id, g.up); } p.bombs = Math.max(p.bombs, bombCap(p)); }
   else if (kind === 'respawn') { p.dead = false; p.down = false; p.perks = 0; p.maxhp = maxHpOf(p); p.hp = p.maxhp; p.x = rr(-2, 2); p.z = rr(-1, 2); p.guns = [{id: 'pop', mag: 8, res: resOf(p, 'pop')}]; p.cur = 0; if (p.isLocal) toast('Back in for the new wave'); }
   else if (kind === 'perk') { p.perks |= PERKBIT[v]; p.maxhp = maxHpOf(p); p.hp = p.maxhp; startAnim(p, 'drink', 1.1); if (p.isLocal) { toast(`${DRINKS[v].name}: ${DRINKS[v].desc}`); sfx('drink'); } }
 }
@@ -2664,7 +2717,7 @@ function zombieAI(dt) {
 }
 function bossStep(z, dt) {
   z.whistleT = (z.whistleT ?? 6) - dt;
-  if (z.whistleT <= 0 && G.zombies.length < 24) { z.whistleT = 13; fxPush(11, z.id); const W = pick(openWindows()); if (W) for (let i = 0; i < 3; i++) { const q = spawnZombie('walker', W); q.fast = true; q.spd = 4.4; } }
+  if (z.whistleT <= 0 && G.zombies.length < 24 + 3 * Math.max(0, G.players.length - 4)) { z.whistleT = 13; fxPush(11, z.id); const W = pick(openWindows()); if (W) for (let i = 0; i < 3; i++) { const q = spawnZombie('walker', W); q.fast = true; q.spd = 4.4; } }
 }
 function hurtPlayer(p, amt, z) {
   if (p.down || p.dead || G.god) return;
@@ -2681,17 +2734,17 @@ function hurtPlayerLocal(p, amt) {
 
 /* ───────── waves: a short break, then the next one. They never stop ───────── */
 const openWindows = () => WINDOWS.filter(W => areaOpen(W.area));
-function waveCount(n) { const base = Math.round(Math.min(60, 6 + n * 2.6 + n * n * .08)), k = [1, 1.45, 1.9, 2.3][clamp(G.players.length, 1, 4) - 1]; return Math.round(base * k); }
+function waveCount(n) { const base = Math.round(Math.min(60, 6 + n * 2.6 + n * n * .08)), k = [1, 1.45, 1.9, 2.3, 2.65, 3][clamp(G.players.length, 1, 6) - 1]; return Math.round(base * k); }
 function startWave() {
   G.wave++; G.phase = 'fight'; G.toSpawn = waveCount(G.wave); G.spawnT = 1.5; G.pupsWave = 0; G.bossDue = G.wave % 5 === 0; G.bossAt = Math.floor(G.toSpawn * .6);
-  for (const p of G.players) { p.repairCoins = 0; p.bombs = Math.min(4, p.bombs + 2); if (p.dead) { p.dead = false; p.down = false; p.hp = p.maxhp = maxHpOf(p); p.x = rr(-2, 2); p.z = rr(-1, 2); p.guns = [{id: 'pop', mag: 8, res: resOf(p, 'pop')}]; p.cur = 0; if (p.remote) give(p, 'respawn'); } }
+  for (const p of G.players) { p.repairCoins = 0; p.bombs = Math.min(bombCap(p), p.bombs + 2); if (p.dead) { p.dead = false; p.down = false; p.hp = p.maxhp = maxHpOf(p); p.x = rr(-2, 2); p.z = rr(-1, 2); p.guns = [{id: 'pop', mag: 8, res: resOf(p, 'pop')}]; p.cur = 0; if (p.remote) give(p, 'respawn'); } }
   G.stats.wave = G.wave;
   fxPush(2, G.wave, G.bossDue ? 1 : 0);
 }
 function stepWaves(dt) {
   if (G.phase === 'pre' || G.phase === 'break') { G.phaseT -= dt; if (G.phaseT <= 0) startWave(); return; }
   // spawn as long as there is room
-  const alive = G.zombies.filter(z => z.st !== 'die').length, cap = 24;
+  const alive = G.zombies.filter(z => z.st !== 'die').length, cap = 24 + 3 * Math.max(0, G.players.length - 4);
   G.stats.maxAlive = Math.max(G.stats.maxAlive || 0, alive);
   G.spawnT -= dt;
   if (G.toSpawn > 0 && G.spawnT <= 0 && alive < cap) {
@@ -2748,12 +2801,16 @@ function botShop(p) {
   const wave = G.wave, c = p.coins;
   // a better gun off the wall when all we have is the pistol
   if (p.guns.length < 2 || p.guns.every(g => g.id === 'pop')) for (let i = 0; i < RACKS.length; i++) { const R = RACKS[i]; if (areaOpen(R.area) && c >= GUNS[R.gun].cost) return {x: R.x + R.ux * .8, z: R.z + R.uz * .8, why: 'rack'}; }
+  // every gun is empty (a crate gun has no wall to refill from): take any wall gun we can afford
+  if (p.guns.every(g => g.mag <= 0 && g.res <= 0)) { let best = null; for (const R of RACKS) if (areaOpen(R.area) && c >= GUNS[R.gun].cost && (!best || GUNS[R.gun].cost > GUNS[best.gun].cost)) best = R; if (best) return {x: best.x + best.ux * .8, z: best.z + best.uz * .8, why: 'rack'}; }
   // ammo for a wall gun that is running dry
-  for (const g of p.guns) { const R = RACKS.find(q => q.gun === g.id); if (R && areaOpen(R.area) && g.res < GUNS[g.id].mag && c >= GUNS[g.id].cost / 2) return {x: R.x + R.ux * .8, z: R.z + R.uz * .8, why: 'ammo'}; }
+  for (const g of p.guns) { const R = RACKS.find(q => q.gun === g.id); if (R && areaOpen(R.area) && g.res < GUNS[g.id].mag && c >= (g.up ? UPAMMO : GUNS[g.id].cost / 2)) return {x: R.x + R.ux * .8, z: R.z + R.uz * .8, why: 'ammo'}; }
   // the next door
   if (wave >= 2) for (const D of DOORS) { if (D.open || !(areaOpen(D.links[0]) || areaOpen(D.links[1]))) continue; if (c >= D.cost + 250) { const [ax] = D.links.map(k => areaOpen(k)); const side = areaOpen(D.links[0]) ? D.links[0] : D.links[1], [cx, cz] = AREAC(side); const l = Math.hypot(cx - D.x, cz - D.z) || 1; return {x: D.x + (cx - D.x) / l * 1.4, z: D.z + (cz - D.z) / l * 1.4, why: 'door'}; } break; }
   // drinks
   for (const k of ['lassi', 'chai', 'nimbu', 'sharbat']) { const D = DRINKS[k]; if (!hasPerk(p, k) && areaOpen(D.area) && c >= D.cost + 300) return {x: D.x + Math.sin(D.yaw) * 1.4, z: D.z + Math.cos(D.yaw) * 1.4, why: 'drink'}; }
+  // the Turbo Kiln: bake the gun in hand into a stronger one
+  { const g = gunOf(p); if (areaOpen(KILN.area) && !g.up && (g.id !== 'pop' || p.guns.length < 2) && c >= UPCOST + 300) return {x: KILN.x, z: KILN.z - 1.7, why: 'kiln'}; }
   // the crate
   const C = G.crate, sp = CRATE_SPOTS[C.spot];
   if (C.st === 'idle' && areaOpen(sp.area) && c >= 1350 && G.sim - (p.bot.crateT || -99) > 40 && !p.guns.some(g => GUNS[g.id].wonder)) return {x: sp.x + Math.sin(sp.yaw) * 1.5, z: sp.z + Math.cos(sp.yaw) * 1.5, why: 'crate'};
@@ -2787,24 +2844,27 @@ function botThink(p, dt) {
   if (g.mag <= 0 || (g.mag < GUNS[g.id].mag * .3 && (!B.threat || B.threatD > 9))) I.reload = true;
   if (g.mag <= 0 && g.res <= 0 && p.guns.length > 1) { const other = p.guns.findIndex(q => q !== g && (q.mag > 0 || q.res > 0)); if (other >= 0) I.swapTo = other; }
   // where to go
-  let go = null;
+  let go = null; const dry = p.guns.every(q => q.mag <= 0 && q.res <= 0);
   const friend = G.players.find(q => q !== p && q.down && !q.dead);
   if (friend && (!B.threat || B.threatD > 2.5 || Math.hypot(friend.x - p.x, friend.z - p.z) < 1.8)) { go = [friend.x, friend.z]; if (Math.hypot(friend.x - p.x, friend.z - p.z) < 1.6) { I.use = true; go = null; } }
-  else if (B.threat && B.threatD < 4.2) { // back away, sideways a little, toward the anchor
+  else if (B.threat && B.threatD < 4.2 && !dry) { // back away, sideways a little, toward the anchor
     const t = B.threat, dx = p.x - t.x, dz = p.z - t.z, l = Math.hypot(dx, dz) || 1;
     const [ax, az] = botGo(p, B.anchor[0], B.anchor[1]);
     I.mx = dx / l * 1 + -dz / l * .5 * B.strafe + ax * .5; I.mz = dz / l * 1 + dx / l * .5 * B.strafe + az * .5;
-    if (B.threatD < 1.6 && p.knifeCD <= 0 && Math.random() < .3) I.knife = true;
+    if (B.threatD < 1.6 && p.knifeCD <= 0 && (Math.random() < .3 || p.guns.every(g => g.mag <= 0 && g.res <= 0))) I.knife = true;
     if (B.threatD < 2 && Math.random() < dt * .8) I.jump = true;
   } else {
     // crate gun waiting for us
     const C = G.crate, sp = CRATE_SPOTS[C.spot];
     if (C.st === 'show' && C.owner === p.id && C.gun) { go = [sp.x + Math.sin(sp.yaw) * 1.5, sp.z + Math.cos(sp.yaw) * 1.5]; if (Math.hypot(go[0] - p.x, go[1] - p.z) < 1.2) { I.use = true; go = null; } }
     else {
-      if (B.goalT <= 0 || !B.goal) { B.goalT = 1; B.goal = (!B.threat || B.threatD > 9) ? botShop(p) : null; }
+      if (B.goalT <= 0 || !B.goal) { B.goalT = 1; B.goal = (dry || !B.threat || B.threatD > 9) ? botShop(p) : null; }
       if (B.goal) {
         go = [B.goal.x, B.goal.z];
         if (Math.hypot(go[0] - p.x, go[1] - p.z) < 1) { I.use = !(p.useT > 0); if (B.goal.why === 'crate') B.crateT = G.sim; if (p.useT > .05) B.goal = null; go = null; }
+      } else if (dry && (B.threat || z)) { // nothing to shoot with and nothing to buy: walk up and use the knife
+        const t = B.threat || z, d = Math.hypot(t.x - p.x, t.z - p.z); go = [t.x, t.z];
+        if (d < 1.6) { go = null; p.yaw = Math.atan2(t.x - p.x, t.z - p.z); if (p.knifeCD <= 0) I.knife = true; }
       } else {
         // nail planks on a window nearby when nothing is inside close to it
         let W = null, wd = 18;
@@ -2871,7 +2931,7 @@ function newRun(opts = {}) {
   return me;
 }
 function addBot(used, slot) {
-  let ch = [0, 1, 2, 3].find(c => !used.has(c)); if (ch === undefined) ch = Math.floor(Math.random() * 4); used.add(ch);
+  let ch = [...LOOKS.keys()].find(c => !used.has(c)); if (ch === undefined) ch = Math.floor(Math.random() * NLOOK); used.add(ch);
   return makePlayer({ch, isBot: true, slot, x: -3 + slot * 2, z: rr(0, 2), name: LOOKS[ch].name + ' (bot)'});
 }
 function endRun(kind, msg) {
@@ -2956,17 +3016,43 @@ function stepLocalAndBots(dt) {
     actOn(p, I, dt);
   }
 }
+const SNAP = {seq: 0};
+/* online smoothing: every remote thing keeps its last few positions stamped with the sender's own game clock, and is drawn a
+   little behind the newest one, sliding between two known positions on a steady clock of its own (a short guess ahead if a
+   packet is late). Uneven or out-of-order packets no longer make anything stutter. */
+function pushSnap(o, x, z, yaw, st) {
+  const b = o.buf || (o.buf = []), L = b[b.length - 1], now = G.time;
+  if (st === undefined) st = now;
+  if (L) {
+    if (st <= L.t + 1e-4) { if (st > L.t - 1e-4) { L.x = x; L.z = z; L.yaw = yaw; } return; } // same moment again, or an old packet
+    if (Math.hypot(x - L.x, z - L.z) > 6) { b.length = 0; o.rc = undefined; }
+    else { const ds = st - L.t, da = now - (o.at ?? now); o.gap = o.gap ? o.gap + (clamp(ds, 0, .5) - o.gap) * .15 : ds; o.jit = (o.jit ?? .01) + (Math.abs(da - ds) - (o.jit ?? .01)) * .15; }
+  }
+  b.push({t: st, x, z, yaw}); if (b.length > 10) b.shift(); o.lt = st; o.at = now;
+}
+const _sm = {x: 0, z: 0, yaw: 0};
+function sampleSnap(o, dt) {
+  const b = o.buf; if (!b || !b.length) return null;
+  const D = clamp((o.gap ?? NET.rate) * 1.25 + (o.jit ?? .015) * 3 + .02, .06, .32), tgt = o.lt - D;
+  if (o.rc === undefined || Math.abs(tgt - o.rc) > .45) o.rc = tgt; else { o.rc += dt; o.rc += (tgt - o.rc) * Math.min(1, dt * 1.2); }
+  const rt = o.rc, a = b[0];
+  if (rt <= a.t || b.length === 1) { _sm.x = a.x; _sm.z = a.z; _sm.yaw = a.yaw; return _sm; }
+  for (let i = 0; i < b.length - 1; i++) { const p0 = b[i], p1 = b[i + 1]; if (rt <= p1.t) { const u = (rt - p0.t) / Math.max(1e-4, p1.t - p0.t); _sm.x = mix(p0.x, p1.x, u); _sm.z = mix(p0.z, p1.z, u); _sm.yaw = p0.yaw + angDiff(p1.yaw, p0.yaw) * u; return _sm; } }
+  const p0 = b[b.length - 2], p1 = b[b.length - 1], ex = Math.min(rt - p1.t, .12), dtv = Math.max(1e-3, p1.t - p0.t);
+  _sm.x = p1.x + (p1.x - p0.x) / dtv * ex; _sm.z = p1.z + (p1.z - p0.z) / dtv * ex; _sm.yaw = p1.yaw; return _sm;
+}
 function smoothRemote(p, dt) {
   if (p.tx === undefined) return;
-  const d = Math.hypot(p.tx - p.x, p.tz - p.z);
-  if (d > 6) { p.x = p.tx; p.z = p.tz; } else { p.x = damp(p.x, p.tx, 12, dt); p.z = damp(p.z, p.tz, 12, dt); }
+  const s = !window.DJ_OLDNET && sampleSnap(p, dt), d = Math.hypot(p.tx - p.x, p.tz - p.z);
+  if (s) { if (Math.hypot(s.x - p.x, s.z - p.z) > 6) { p.x = s.x; p.z = s.z; } else { p.x = damp(p.x, s.x, 40, dt); p.z = damp(p.z, s.z, 40, dt); } }
+  else if (d > 6) { p.x = p.tx; p.z = p.tz; } else { p.x = damp(p.x, p.tx, 12, dt); p.z = damp(p.z, p.tz, 12, dt); }
   p.y = damp(p.y, p.ty || 0, 14, dt);
   p.speedNow = damp(p.speedNow, Math.min(7, d / Math.max(dt, .001) * .08), 6, dt);
-  p.yaw = dampAng(p.yaw, p.tyaw, 14, dt); p.pitch = damp(p.pitch, p.tpitch || 0, 12, dt);
+  p.yaw = s ? dampAng(p.yaw, s.yaw, 30, dt) : dampAng(p.yaw, p.tyaw, 14, dt); p.pitch = damp(p.pitch, p.tpitch || 0, 12, dt);
   if (p.animTarget) { p.anim = p.animTarget; p.animK = p.animKTarget; }
   p.kick = Math.max(0, (p.kick || 0) - dt * 6);
   // show their shots
-  if (p.firing && !p.down && !G.headless) { p.shotT = (p.shotT || 0) - dt; if (p.shotT <= 0) { const Gd = GUNS[p.gun] || GUNS.pop; p.shotT = Math.max(.08, Gd.rate); const m = muzzlePos(p), dd = aimDir(p.yaw, p.pitch), wd = wallDist3(m.x, m.y, m.z, dd.x, dd.y, dd.z, 40); muzzle(m.x, m.y, m.z, .5); if (Gd.wonder === 'chain') bolt(m.x, m.y, m.z, m.x + dd.x * Math.min(wd, 14), m.y + dd.y * Math.min(wd, 14), m.z + dd.z * Math.min(wd, 14)); else if (Gd.wonder !== 'cone') tracer(m.x, m.y, m.z, m.x + dd.x * wd, m.y + dd.y * wd, m.z + dd.z * wd); else frostFx(m.x, m.y, m.z, dd.x, dd.z); p.kick = Math.min(1.5, p.kick + Gd.kick); sfx(Gd.snd, .3); } }
+  if (p.firing && !p.down && !G.headless) { p.shotT = (p.shotT || 0) - dt; if (p.shotT <= 0) { const Gd = GUNS[p.gun] || GUNS.pop; p.shotT = Math.max(.08, Gd.rate); const m = muzzlePos(p), dd = aimDir(p.yaw, p.pitch), wd = wallDist3(m.x, m.y, m.z, dd.x, dd.y, dd.z, 40); muzzle(m.x, m.y, m.z, .5, p.gunUp ? UPCOL : null); if (Gd.wonder === 'chain') bolt(m.x, m.y, m.z, m.x + dd.x * Math.min(wd, 14), m.y + dd.y * Math.min(wd, 14), m.z + dd.z * Math.min(wd, 14)); else if (Gd.wonder !== 'cone') tracer(m.x, m.y, m.z, m.x + dd.x * wd, m.y + dd.y * wd, m.z + dd.z * wd, p.gunUp ? UPCOL : undefined); else frostFx(m.x, m.y, m.z, dd.x, dd.z); p.kick = Math.min(1.5, p.kick + Gd.kick); sfx(Gd.snd, .3); } }
 }
 function step(dt) {
   G.sim += dt; G.time += dt;
@@ -2974,6 +3060,7 @@ function step(dt) {
   if (G.net !== 'client') stepHostWorld(dt); else clientStep(dt);
   flushHits(); stepLater();
   IN.pressed.clear();
+  if (window.__stepHook) window.__stepHook(dt);
   if (G.net === 'host') hostTick(dt); else if (G.net === 'client') clientTick(dt);
 }
 
@@ -2992,22 +3079,24 @@ function playFx(f, local) {
   else if (k === 8) { const sp = CRATE_SPOTS[G.crate.spot]; if (f[2] === 0) sfx('crate'); else if (f[2] === 3) { sfx('chicken'); banner('Squawk!', 'The rubber chicken is moving the crate to the other spot', 2.6); } else if (f[2] === 4) { toast('The Magic Crate is now in the ' + CRATE_SPOTS[G.crate.spot].name); } else if (f[2] === 1) sfx('pup', .5); }
   else if (k === 9) { const p = G.players.find(q => q.id === f[2]); if (f[3] === 0 && p) burst(PA, p.x, p.y + 1, p.z, 24, 2, 1, .25, FXC.heal, -1, 1); }
   else if (k === 10) { const P = PUPS[PUPIDS[f[2]]]; banner(P.name + '!', {ammo: 'Full ammo for everyone', double: 'Double coins for 30 seconds', boom: 'Every zombie gone, +400 coins', insta: 'Every hit kills for 30 seconds', fix: 'All windows boarded, +200 coins'}[PUPIDS[f[2]]], 2.2); sfx('pup'); burst(PA, f[3] / 10, 1, f[4] / 10, 30, 3, .8, .3, [2, 2, 1]); }
+  else if (k === 12) { KILN.t = 2.6; sfx('pup', .8); sfx('crate', .5); burst(PA, KILN.x, 1.2, KILN.z - .8, 40, 3, .9, .3, [2.4, 1, 3.6], -1, 2); const p = G.players.find(q => q.id === f[2]); if (p && !p.isLocal) toast(`${p.name} upgraded the ${GUNS[GUNIDS[f[3]]].name} into the ${UPNAME[GUNIDS[f[3]]]}`); }
   else if (k === 11) { if (f[3]) { banner('The Stationmaster!', 'He whistles for more. Aim for his head.', 3); sfx('boss'); shake(.6); } else sfx('whistle'); }
 }
 
 /* ───────── online: the host sends the station, clients send themselves ───────── */
 const STZ = ['walk', 'atk', 'tear', 'climb', 'rise', 'die', 'idle'], CRST = ['idle', 'spin', 'show', 'close', 'chicken', 'fly', 'gone'];
-const packP = p => [Math.round(p.x * 100), Math.round(p.z * 100), Math.round(p.yaw * 100), Math.round((p.pitch || 0) * 100), Math.max(0, ANIMS.indexOf(p.anim)), Math.round((p.animK || 0) * 100), Math.round(p.hp), Math.round(p.maxhp), (p.down ? 1 : 0) | (p.dead ? 2 : 0) | (p.air ? 4 : 0) | (p.firing ? 8 : 0) | (p.sprint ? 16 : 0), p.ch, GUNS[gunOf(p).id].idx, Math.round(p.y * 100)];
-function unpackP(p, a) { p.tx = a[0] / 100; p.tz = a[1] / 100; p.tyaw = a[2] / 100; p.tpitch = a[3] / 100; p.animTarget = ANIMS[a[4]] || 'idle'; p.animKTarget = a[5] / 100; p.hp = a[6]; p.maxhp = a[7]; const f = a[8] | 0; p.down = !!(f & 1); p.dead = !!(f & 2); p.air = !!(f & 4); p.firing = !!(f & 8); p.sprint = !!(f & 16); p.gun = GUNIDS[a[10]] || 'pop'; p.guns = [{id: p.gun, mag: 1, res: 1}]; p.cur = 0; p.ty = (a[11] || 0) / 100; if (p.x === undefined || isNaN(p.x)) { p.x = p.tx; p.z = p.tz; } }
+const packP = p => [Math.round(p.x * 100), Math.round(p.z * 100), Math.round(p.yaw * 100), Math.round((p.pitch || 0) * 100), Math.max(0, ANIMS.indexOf(p.anim)), Math.round((p.animK || 0) * 100), Math.round(p.hp), Math.round(p.maxhp), (p.down ? 1 : 0) | (p.dead ? 2 : 0) | (p.air ? 4 : 0) | (p.firing ? 8 : 0) | (p.sprint ? 16 : 0), p.ch, GUNS[gunOf(p).id].idx, Math.round(p.y * 100), gunOf(p).up ? 1 : 0];
+function unpackP(p, a) { p.tx = a[0] / 100; p.tz = a[1] / 100; p.tyaw = a[2] / 100; p.tpitch = a[3] / 100; p.animTarget = ANIMS[a[4]] || 'idle'; p.animKTarget = a[5] / 100; p.hp = a[6]; p.maxhp = a[7]; const f = a[8] | 0; p.down = !!(f & 1); p.dead = !!(f & 2); p.air = !!(f & 4); p.firing = !!(f & 8); p.sprint = !!(f & 16); p.gun = GUNIDS[a[10]] || 'pop'; p.gunUp = !!a[12]; p.guns = [{id: p.gun, mag: 1, res: 1, up: p.gunUp ? 1 : 0}]; pushSnap(p, p.tx, p.tz, p.tyaw, p.srcT); p.cur = 0; p.ty = (a[11] || 0) / 100; if (p.x === undefined || isNaN(p.x)) { p.x = p.tx; p.z = p.tz; } }
 let hostT = 0, slotPeers = [];
 const keyOfPlayer = p => p.remote ? p.peer : 'h' + p.id;
 function hostSnapshot() {
   const Z = [...G.zombies].sort((a, b) => Math.hypot(a.x - G.local.x, a.z - G.local.z) - Math.hypot(b.x - G.local.x, b.z - G.local.z)).slice(0, 34)
-    .map(z => [z.id, ZTYPES.indexOf(z.type), Math.round(z.x * 10), Math.round(z.z * 10), Math.round(z.yaw * 10), Math.round(clamp(z.hp / z.max) * 100), STZ.indexOf(z.st), (z.fast ? 1 : 0) | (z.frozen > 0 ? 2 : 0) | (z.inside ? 4 : 0) | (z.shock > 0 ? 8 : 0)]);
+    .map(z => [z.id, ZTYPES.indexOf(z.type), Math.round(z.x * 100), Math.round(z.z * 100), Math.round(z.yaw * 10), Math.round(clamp(z.hp / z.max) * 100), STZ.indexOf(z.st), (z.fast ? 1 : 0) | (z.frozen > 0 ? 2 : 0) | (z.inside ? 4 : 0) | (z.shock > 0 ? 8 : 0)]);
   const C = G.crate, owner = G.players.find(q => q.id === C.owner);
   const s = {w: G.wave, ph: ['pre', 'fight', 'break'].indexOf(G.phase), pt: Math.round(G.phaseT * 10), Z, pl: WINDOWS.map(W => W.planks).join(''), dr: DOORS.reduce((m, D, i) => m | (D.open ? 1 << i : 0), 0),
     cr: [C.spot, CRST.indexOf(C.st), C.gun ? GUNS[C.gun].idx : -1, owner ? keyOfPlayer(owner) : '', Math.round(C.t * 10)], U: G.pups.map(u => [u.id, PUPIDS.indexOf(u.k), Math.round(u.x * 10), Math.round(u.z * 10), Math.round(u.t)]), db: Math.round(G.dbl), ik: Math.round(G.insta),
-    P: G.players.filter(p => !p.remote).map(p => [p.id, ...packP(p), p.coins]), sl: slotPeers,
+    P: G.players.filter(p => !p.remote).map(p => [p.id, ...packP(p), p.coins, p.isBot ? 1 : 0]), sl: slotPeers, q: ++SNAP.seq, t: Math.round(G.time * 1000),
+    pe: slotPeers.map(pe => ECHO[pe] ? [ECHO[pe].pt, Math.round(performance.now() - ECHO[pe].at)] : 0), pg: slotPeers.map(pe => PING[pe] | 0),
     co: slotPeers.map(pe => { const p = G.players.find(q => q.remote && q.peer === pe); return p ? p.coins : 0; }),
     dm: slotPeers.map(pe => Math.round(NETC.dmg[pe] || 0)), rv: slotPeers.map(pe => NETC.rev[pe] || 0), ml: slotPeers.map(pe => MAIL[pe] ? MAIL[pe].list : []), ak: slotPeers.map(pe => NET.lastApplied[pe] || 0),
     fx: G.fx.slice(-12)};
@@ -3026,14 +3115,14 @@ function hostTick(dt) {
     const pr = pe.presence; if (pr.r !== 'c') continue;
     let p = G.players.find(q => q.remote && q.peer === pe.peer);
     if (!p) {
-      if (!slotPeers.includes(pe.peer)) { if (slotPeers.length >= 3) continue; slotPeers.push(pe.peer); }
-      const bot = G.players.find(q => q.isBot); if (bot && G.players.length >= 4) removePlayer(bot);
-      if (G.players.length >= 4) continue;
-      p = makePlayer({ch: clamp(pr.ch | 0, 0, 3), remote: true, peer: pe.peer, slot: slotPeers.indexOf(pe.peer) + 1, name: String(pr.nm || LOOKS[pr.ch | 0].name).slice(0, 16)});
+      if (!slotPeers.includes(pe.peer)) { if (slotPeers.length >= MAXP - 1) continue; slotPeers.push(pe.peer); }
+      const bot = G.players.find(q => q.isBot), humans = G.players.filter(q => !q.isBot).length; if (bot && G.players.length + 1 > Math.max(4, humans + 1)) removePlayer(bot);
+      if (G.players.length >= MAXP) continue;
+      p = makePlayer({ch: clamp(pr.ch | 0, 0, NLOOK - 1), remote: true, peer: pe.peer, slot: slotPeers.indexOf(pe.peer) + 1, name: String(pr.nm || LOOKS[pr.ch | 0].name).slice(0, 16)});
       toast(p.name + ' joined');
     }
-    seen.add(pe.peer);
-    if (Array.isArray(pr.p) && pr.p.length >= 12) { const wasDown = p.down; unpackP(p, pr.p); p.x = p.x ?? p.tx; if (!wasDown && p.down) { p.stats.downs++; G.stats.downs = (G.stats.downs || 0) + 1; } }
+    seen.add(pe.peer); notePing(pe.peer, pr);
+    if (Array.isArray(pr.p) && pr.p.length >= 12 && p.lastPres !== pr) { p.lastPres = pr; const wasDown = p.down; p.srcT = pr.st !== undefined ? pr.st / 1000 : undefined; unpackP(p, pr.p); p.x = p.x ?? p.tx; if (!wasDown && p.down) { p.stats.downs++; G.stats.downs = (G.stats.downs || 0) + 1; } }
     if (Array.isArray(pr.a)) {
       const last = NET.lastApplied[pe.peer] || 0;
       for (const a of pr.a) if (Array.isArray(a) && a[0] > last && a.length < 9) { NET.lastApplied[pe.peer] = a[0]; safely(applyAct, p, a.slice(1)); }
@@ -3043,23 +3132,33 @@ function hostTick(dt) {
   hostT -= dt; if (hostT <= 0) { hostT = NET.rate; hostSend(); }
 }
 let lastHostPres = null, clientT = 0, lastFxN = 0, lastMail = 0;
+// ping: a friend stamps its own clock on what it sends; the host sends the stamp back with how long it held it
+const MAXP = 6, ECHO = {}, PING = {};
+function notePing(peer, pr) { if (pr.pt !== undefined && (!ECHO[peer] || ECHO[peer].pt !== pr.pt)) ECHO[peer] = {pt: pr.pt, at: performance.now()}; if (pr.pg !== undefined) PING[peer] = pr.pg | 0; }
+function readEcho(e) { if (!Array.isArray(e) || e[0] === NET.lastEcho) return; NET.lastEcho = e[0]; const rtt = performance.now() - e[0] - e[1]; if (rtt >= 0 && rtt < 5000) NET.ping = NET.ping ? NET.ping * .7 + rtt * .3 : rtt; }
+const pingTxt = ms => !ms ? '' : `<i class="png ${ms < 90 ? 'ok' : ms < 180 ? 'mid' : 'bad'}">${Math.round(ms)} ms</i>`;
+function pingOf(p) {
+  if (G.net === 'solo' || p.isBot || p.botTag) return null;
+  if (G.net === 'host') return p.isLocal ? null : PING[p.peer];
+  if (p.isLocal || p.hostHuman) return NET.ping; return p.peer ? (NET.others || {})[p.peer] : null;
+}
 const lastCount = {dm: 0, rv: 0};
 function clientTick(dt) {
   const h = hostOf();
   if (!h) { NET.noHostT = (NET.noHostT || 0) + dt; if (NET.noHostT > 4 && !G.over) { G.over = {kind: 'left', msg: 'The host left the game', wave: G.wave}; banner('The host left', 'This game has ended', 3); setTimeout(showResults, 2500); } }
   else NET.noHostT = 0;
   if (h && h.presence.mp && MAPS[h.presence.mp] && h.presence.mp !== CUR.id) chooseMap(h.presence.mp, false);
-  if (h && h.presence !== lastHostPres && h.presence.s) { lastHostPres = h.presence; safely(applySnapshot, h.presence.s); NET.recvN++; }
+  if (h && h.presence !== lastHostPres && h.presence.s && !(h.presence.s.q && h.presence.s.q <= (NET.lastQ || 0))) { NET.lastQ = h.presence.s.q || 0; lastHostPres = h.presence; safely(applySnapshot, h.presence.s); NET.recvN++; }
   const seen = new Set();
   for (const pe of others()) {
     if (pe.presence.r !== 'c' || !Array.isArray(pe.presence.p)) continue;
     seen.add('c' + pe.peer);
     let p = G.players.find(q => q.key === 'c' + pe.peer);
-    if (!p) p = makePlayer({ch: clamp(pe.presence.ch | 0, 0, 3), remote: true, key: 'c' + pe.peer, peer: pe.peer, slot: G.players.length, name: String(pe.presence.nm || 'Friend').slice(0, 16)});
-    unpackP(p, pe.presence.p);
+    if (!p) p = makePlayer({ch: clamp(pe.presence.ch | 0, 0, NLOOK - 1), remote: true, key: 'c' + pe.peer, peer: pe.peer, slot: G.players.length, name: String(pe.presence.nm || 'Friend').slice(0, 16)});
+    if (p.lastPres !== pe.presence) { p.lastPres = pe.presence; p.srcT = pe.presence.st !== undefined ? pe.presence.st / 1000 : undefined; unpackP(p, pe.presence.p); }
   }
   for (const p of [...G.players]) if (p.key && p.key[0] === 'c' && !seen.has(p.key)) removePlayer(p);
-  clientT -= dt; if (clientT <= 0) { clientT = NET.rate; netPresence({r: 'c', nm: G.local.name, ch: G.local.ch, p: packP(G.local), a: NET.acts}); }
+  clientT -= dt; if (clientT <= 0) { clientT = NET.rate; netPresence({r: 'c', nm: G.local.name, ch: G.local.ch, p: packP(G.local), a: NET.acts, st: Math.round(G.time * 1000), pt: Math.round(performance.now()), pg: Math.round(NET.ping || 0)}); }
 }
 function applySnapshot(s) {
   if (s.w !== G.wave && s.w > 0) G.stats.wave = s.w;
@@ -3076,15 +3175,15 @@ function applySnapshot(s) {
   for (const q of s.Z) {
     ids.add(q[0]); let z = G.zombies.find(x => x.id === q[0]);
     const type = ZTYPES[q[1]] || 'walker';
-    if (!z) { const T = ZT[type]; z = {id: q[0], type, T, x: q[2] / 10, z: q[3] / 10, y: 0, yaw: q[4] / 10, hp: 1, max: 1, st: STZ[q[6]] || 'walk', stT: 0, flash: 0, frozen: 0, shock: 0, ph: Math.random() * 6, spdNow: 0, wob: rr(-.2, .2), climbD: 1, skin: new THREE.Color(pick(T.skin)), cloth: new THREE.Color(pick(T.cloth)), scale: 1}; G.zombies.push(z); }
-    z.tx = q[2] / 10; z.tz = q[3] / 10; z.tyaw = q[4] / 10; z.hp = q[5]; z.max = 100; z.predHp = undefined;
+    if (!z) { const T = ZT[type]; z = {id: q[0], type, T, x: q[2] / 100, z: q[3] / 100, y: 0, yaw: q[4] / 10, hp: 1, max: 1, st: STZ[q[6]] || 'walk', stT: 0, flash: 0, frozen: 0, shock: 0, ph: Math.random() * 6, spdNow: 0, wob: rr(-.2, .2), climbD: 1, skin: new THREE.Color(pick(T.skin)), cloth: new THREE.Color(pick(T.cloth)), scale: 1}; G.zombies.push(z); }
+    z.tx = q[2] / 100; z.tz = q[3] / 100; z.tyaw = q[4] / 10; pushSnap(z, z.tx, z.tz, z.tyaw, s.t !== undefined ? s.t / 1000 : undefined); z.hp = q[5]; z.max = 100; z.predHp = undefined;
     const zs = STZ[q[6]] || 'walk'; if (zs !== z.st && z.st !== 'die') { z.st = zs; z.stT = 0; }
     z.fast = !!(q[7] & 1); z.frozen = q[7] & 2 ? 1 : 0; z.inside = !!(q[7] & 4); z.shock = q[7] & 8 ? .3 : 0;
   }
   for (const z of G.zombies) if (!ids.has(z.id) && z.st !== 'die') { z.st = 'die'; z.stT = 0; }
   // host-side players (the host and its bots)
   const pk = new Set();
-  for (const q of s.P) { const key = 'h' + q[0]; pk.add(key); let p = G.players.find(x => x.key === key); if (!p) p = makePlayer({ch: q[10], remote: true, key, slot: G.players.length, name: LOOKS[q[10]].name}); unpackP(p, q.slice(1)); p.coins = q[13]; }
+  for (const q of s.P) { const key = 'h' + q[0]; pk.add(key); let p = G.players.find(x => x.key === key); if (!p) p = makePlayer({ch: clamp(q[10] | 0, 0, NLOOK - 1), remote: true, key, slot: G.players.length, name: LOOKS[clamp(q[10] | 0, 0, NLOOK - 1)].name}); p.srcT = s.t !== undefined ? s.t / 1000 : undefined; unpackP(p, q.slice(1)); p.coins = q[14]; p.botTag = !!q[15]; p.hostHuman = !q[15] && !s.P.some((r, j) => j < s.P.indexOf(q) && !r[15]); }
   for (const p of [...G.players]) if (p.key && p.key[0] === 'h' && !pk.has(p.key)) removePlayer(p);
   // what the host did to me
   const me = G.local, idx = (s.sl || []).indexOf(NET.myPeer);
@@ -3096,7 +3195,9 @@ function applySnapshot(s) {
     Object.assign(lastCount, {dm, rv});
     for (const m of s.ml[idx] || []) if (m[0] > lastMail) { lastMail = m[0]; safely(receive, me, m[1], m[2]); }
     const ak = s.ak[idx] | 0; NET.acts = NET.acts.filter(a => a[0] > ak);
+    if (s.pe) readEcho(s.pe[idx]);
   } else if (G.time > 6 && !NET.fullWarned) { NET.fullWarned = true; toast('This game is full, so you are watching', 4); }
+  NET.others = {}; (s.sl || []).forEach((pe, i) => { if (s.pg) NET.others[pe] = s.pg[i]; });
   for (const f of s.fx || []) if (f[0] > lastFxN) { lastFxN = f[0]; safely(playFx, f, false); }
   if (s.o && !G.over) { G.stats.kills = s.o[3]; G.stats.heads = s.o[4]; G.stats.revives = s.o[5]; G.scoreRows = s.sc; endRun(s.o[0], s.o[1]); G.over.wave = s.o[2]; }
 }
@@ -3104,13 +3205,13 @@ function clientStep(dt) {
   for (let i = G.zombies.length; i--;) {
     const z = G.zombies[i]; z.stT += dt; z.flash = Math.max(0, z.flash - dt * 6);
     if (z.st === 'die') { if (z.stT > 1.25) G.zombies.splice(i, 1); continue; }
-    if (z.tx !== undefined) { const ox = z.x, oz = z.z; z.x = damp(z.x, z.tx, 10, dt); z.z = damp(z.z, z.tz, 10, dt); z.yaw = dampAng(z.yaw, z.tyaw, 10, dt); z.spdNow = damp(z.spdNow, Math.hypot(z.x - ox, z.z - oz) / dt, 8, dt); }
+    if (z.tx !== undefined) { const ox = z.x, oz = z.z, sm = !window.DJ_OLDNET && sampleSnap(z, dt); if (sm) { z.x = sm.x; z.z = sm.z; z.yaw = dampAng(z.yaw, sm.yaw, 18, dt); } else { z.x = damp(z.x, z.tx, 10, dt); z.z = damp(z.z, z.tz, 10, dt); z.yaw = dampAng(z.yaw, z.tyaw, 10, dt); } z.spdNow = damp(z.spdNow, Math.hypot(z.x - ox, z.z - oz) / dt, 8, dt); if (window.__trackZ) window.__trackZ(z); }
     z.ph += dt * (z.fast ? 11 : 5.5) * clamp(z.spdNow / 1.2, .3, 1.4);
   }
   G.dbl = Math.max(0, G.dbl - dt); G.insta = Math.max(0, G.insta - dt); G.crate.t += dt;
   for (const W of WINDOWS) W.wob = Math.max(0, W.wob - dt);
 }
-function onNetPeers() { if (G.mode === 'lobby') renderLobby(); }
+function onNetPeers() { if (NET.mode === 'host') for (const pe of others()) if (pe.presence && pe.presence.r === 'c') notePing(pe.peer, pe.presence); if (G.mode === 'lobby') renderLobby(); }
 
 /* ───────── lobby ───────── */
 const SEL = {ch: 0, bots: 2, fill: true, ready: false};
@@ -3125,8 +3226,8 @@ function mapCards(box, onPick) {
 }
 const mapLine = () => { $('mapT').textContent = CUR.blurb; };
 function lobbyPresence() {
-  if (NET.mode === 'host') netPresence({r: 'h', st: 'lobby', nm: LOOKS[SEL.ch].name, ch: SEL.ch, fill: SEL.fill ? 1 : 0, mp: CUR.id});
-  else if (NET.mode === 'client') netPresence({r: 'c', nm: LOOKS[SEL.ch].name, ch: SEL.ch, rd: SEL.ready ? 1 : 0});
+  if (NET.mode === 'host') { for (const pe of others()) if (pe.presence && pe.presence.r === 'c') notePing(pe.peer, pe.presence); netPresence({r: 'h', st: 'lobby', nm: LOOKS[SEL.ch].name, ch: SEL.ch, fill: SEL.fill ? 1 : 0, mp: CUR.id, ec: Object.entries(ECHO).map(([k, e]) => [k, e.pt, Math.round(performance.now() - e.at)]), lp: Object.entries(PING)}); }
+  else if (NET.mode === 'client') netPresence({r: 'c', nm: LOOKS[SEL.ch].name, ch: SEL.ch, rd: SEL.ready ? 1 : 0, pt: Math.round(performance.now()), pg: Math.round(NET.ping || 0)});
 }
 function renderLobby() {
   const host = NET.mode === 'host', joined = !!NET.nr;
@@ -3136,15 +3237,17 @@ function renderLobby() {
   show('linkRow', NET.kind === 'p2p'); $('hostHelp').textContent = NET.kind === 'p2p' ? 'Send the invite link: friends who open it join straight away. Or they open this page, press Join game and type the code.' : 'Friends open this same page on claude.ai, press Join game and type the code.';
   if (!joined) { if (!$('lobbyNote').dataset.busy) $('lobbyNote').textContent = 'Type the 4-letter code your friend sees on their screen.'; return; }
   const ps = NET.peers.filter(p => p.presence && (p.presence.r === 'h' || p.presence.r === 'c'));
-  const hostP = ps.find(p => p.presence.r === 'h'), clients = ps.filter(p => p.presence.r === 'c').slice(0, 3);
+  const hostP = ps.find(p => p.presence.r === 'h'), clients = ps.filter(p => p.presence.r === 'c').slice(0, MAXP - 1);
+  if (!host && hostP) { const e = (hostP.presence.ec || []).find(r => r[0] === myPeerLabel()); if (e) readEcho([e[1], e[2]]); }
+  const lp = c => host ? PING[c.peer] : c.sameTab ? NET.ping : ((hostP && hostP.presence.lp) || []).find(r => r[0] === c.peer)?.[1];
   const rows = [];
-  if (hostP) rows.push({L: LOOKS[clamp(hostP.presence.ch | 0, 0, 3)], who: hostP.sameTab ? 'You (host)' : 'Host', st: 'Host'});
-  for (const c of clients) rows.push({L: LOOKS[clamp(c.presence.ch | 0, 0, 3)], who: c.sameTab ? 'You' : 'Friend', st: c.presence.rd ? 'Ready' : 'Picking'});
+  if (hostP) rows.push({L: LOOKS[clamp(hostP.presence.ch | 0, 0, NLOOK - 1)], who: hostP.sameTab ? 'You (host)' : 'Host', st: 'Host', pg: host ? null : NET.ping});
+  for (const c of clients) rows.push({L: LOOKS[clamp(c.presence.ch | 0, 0, NLOOK - 1)], who: c.sameTab ? 'You' : 'Friend', st: c.presence.rd ? 'Ready' : 'Picking', pg: lp(c)});
   if (!host && hostP && hostP.presence.mp && MAPS[hostP.presence.mp] && hostP.presence.mp !== CUR.id) chooseMap(hostP.presence.mp, false);
   $('lmapT').textContent = host ? CUR.blurb : hostP && hostP.presence.mp ? `Map: ${CUR.name}. ${CUR.blurb}` : '';
   const fill = hostP ? !!hostP.presence.fill : SEL.fill;
-  while (rows.length < 4) rows.push(fill ? {bot: true} : {empty: true});
-  $('slots').innerHTML = rows.map(r => r.L ? `<div class="slot">${faceHTML(r.L)}<span>${esc(r.L.name)} <em>${esc(r.who)}</em></span><em>${esc(r.st)}</em></div>` : `<div class="slot"><span>${r.bot ? 'Bot buddy' : 'Empty'}</span><em>${r.bot ? 'Joins when the game starts' : ''}</em></div>`).join('');
+  while (rows.length < MAXP) rows.push(fill && rows.length < 4 ? {bot: true} : {empty: true});
+  $('slots').innerHTML = rows.map(r => r.L ? `<div class="slot">${faceHTML(r.L)}<span>${esc(r.L.name)} <em>${esc(r.who)}</em></span>${pingTxt(r.pg)}<em>${esc(r.st)}</em></div>` : `<div class="slot"><span>${r.bot ? 'Bot buddy' : 'Empty'}</span><em>${r.bot ? 'Joins when the game starts' : ''}</em></div>`).join('');
   const allReady = clients.every(c => c.presence.rd);
   $('startBtn').disabled = !allReady;
   $('lobbyNote').textContent = host ? (clients.length ? (allReady ? 'Everyone is ready.' : 'Waiting for friends to press Ready.') : NET.kind === 'p2p' ? 'Send your friends this page link and the code. You can also start now with bots.' : 'Waiting for friends. You can also start now with bots.') : !hostP ? 'Looking for the host…' : hostP.presence.st === 'play' ? 'The game is starting…' : 'Pick your survivor and press Ready.';
@@ -3173,7 +3276,7 @@ function myPeerLabel() { const me = NET.peers.find(p => p.sameTab); return me ? 
 function startHostRun() {
   NET.myPeer = myPeerLabel(); slotPeers = []; NET.lastApplied = {};
   const me = newRun({net: 'host', ch: SEL.ch}); me.peer = NET.myPeer;
-  const clients = others().filter(p => p.presence.r === 'c').slice(0, 3);
+  const clients = others().filter(p => p.presence.r === 'c').slice(0, MAXP - 1);
   if (SEL.fill) { const used = new Set([SEL.ch, ...clients.map(c => c.presence.ch | 0)]); for (let i = clients.length; i < 3; i++) addBot(used, i + 1); }
   hostSend(true);
 }
@@ -3204,7 +3307,7 @@ function tryUrlJoin() {
 }
 function updateNetButtons() {
   const ok = NET.avail;
-  $('netNote').textContent = ok ? (NET.kind === 'room' ? 'Online co-op: host a game and share the code with up to 3 friends.' : 'Online co-op: host a game, then send friends this page link and the 4-letter code (up to 3 friends).') : ok === false ? 'Online co-op is not available in this browser. Solo with bot buddies works.' : 'Checking whether online play is available here…';
+  $('netNote').textContent = ok ? (NET.kind === 'room' ? 'Online co-op: host a game and share the code with up to 5 friends.' : 'Online co-op: host a game, then send friends this page link and the 4-letter code (up to 5 friends).') : ok === false ? 'Online co-op is not available in this browser. Solo with bot buddies works.' : 'Checking whether online play is available here…';
   $('hostBtn').disabled = $('joinBtn').disabled = !ok;
   tryUrlJoin();
 }
@@ -3234,9 +3337,9 @@ function hud(raw) {
   $('perks').innerHTML = DRINKIDS.filter(k => hasPerk(p, k)).map(k => `<span style="background:${DRINKS[k].css}" title="${DRINKS[k].name}">${DRINKS[k].ic}</span>`).join('');
   $('pups').innerHTML = (G.dbl > 0 ? `<span style="color:#ffd34a">2x coins ${Math.ceil(G.dbl)}</span>` : '') + (G.insta > 0 ? `<span style="color:#c890ff">One Hit ${Math.ceil(G.insta)}</span>` : '');
   const others2 = G.players.filter(q => q !== p);
-  $('coins').innerHTML = `<div class="me"><span style="color:${p.color}">${esc(p.name)}</span><b>${p.coins}</b>${COINPOP.v ? `<span class="gain">+${COINPOP.v}</span>` : ''}</div>` + others2.map(q => `<div><span style="color:${q.color}">${esc(q.name)}</span>${q.down ? '<em>down</em>' : q.dead ? '<em>out</em>' : ''}<b>${q.coins ?? ''}</b></div>`).join('');
+  $('coins').innerHTML = `<div class="me"><span style="color:${p.color}">${esc(p.name)}</span>${pingTxt(pingOf(p))}<b>${p.coins}</b>${COINPOP.v ? `<span class="gain">+${COINPOP.v}</span>` : ''}</div>` + others2.map(q => `<div><span style="color:${q.color}">${esc(q.name)}</span>${q.down ? '<em>down</em>' : q.dead ? '<em>out</em>' : ''}${q.isBot || q.botTag ? '<i class="png">bot</i>' : G.net === 'client' && q.hostHuman ? '<i class="png">host</i>' : pingTxt(pingOf(q))}<b>${q.coins ?? ''}</b></div>`).join('');
   $('ammo').innerHTML = `${g.mag}<small> / ${g.res}</small>`; $('ammo').style.color = g.mag === 0 ? '#ff6a5a' : '';
-  $('gunN').textContent = Gd.name + (p.reloadT > 0 ? ' · reloading' : '') + (p.guns.length > 1 ? `  ·  ${keyLabel('swap')}: ${GUNS[p.guns[(p.cur + 1) % p.guns.length].id].name}` : '');
+  $('gunN').style.color = g.up ? '#d8a0ff' : ''; $('gunN').textContent = gunName(g) + (p.reloadT > 0 ? ' · reloading' : '') + (p.guns.length > 1 ? `  ·  ${keyLabel('swap')}: ${gunName(p.guns[(p.cur + 1) % p.guns.length])}` : '');
   $('bombs').textContent = `Sutli bombs: ${p.bombs}` + (IN.touch && IN.lastDev === 'touch' ? '' : ` (${keyLabel('bomb')})`);
   document.body.classList.toggle('showhome', IN.touch && CTRL.stick === 'fixed' && !IN.stick && G.mode === 'play');
   // hint line
@@ -3246,7 +3349,7 @@ function hud(raw) {
   else if (u) { h = u.cost ? `${T} to ${u.label} <b>${u.cost}</b>` : u.k === 'had' ? u.label : `${T} to ${u.label}`; if (u.cost && p.coins < u.cost) h += ' (not enough coins)'; }
   else if (g.mag === 0 && g.res === 0 && p.guns.every(q => q.mag + q.res === 0)) h = 'Out of ammo: buy ammo at a wall rack or try the crate';
   $('hint').innerHTML = h; $('hint').classList.toggle('on', !!h);
-  $('tUse').classList.toggle('hot', !!u && u.k !== 'had'); $('tUse').textContent = u ? ({revive: 'Help', repair: 'Fix', door: 'Open', rack: 'Buy', drink: 'Drink', crate: 'Crate', take: 'Take'}[u.k] || 'Use') : 'Use';
+  $('tUse').classList.toggle('hot', !!u && u.k !== 'had'); $('tUse').textContent = u ? ({revive: 'Help', repair: 'Fix', door: 'Open', rack: 'Buy', drink: 'Drink', crate: 'Crate', take: 'Take', kiln: 'Upgrade'}[u.k] || 'Use') : 'Use';
   $('tSwap').classList.toggle('off', p.guns.length < 2); $('tBomb').classList.toggle('off', p.bombs < 1);
 }
 function pauseGame() { if (G.mode !== 'play') return; G.mode = 'pause'; screen('pause'); IN.lockWanted = false; if (document.pointerLockElement) document.exitPointerLock(); $('pauseNote').textContent = G.net === 'solo' ? '' : 'The game keeps running for your friends while this menu is open.'; syncQual(); }
@@ -3260,6 +3363,9 @@ SEG('qualSeg', 'q', setQuality); SEG('qualSeg2', 'q', setQuality);
 SEG('botSeg', 'b', v => { SEL.bots = +v; });
 SEG('fillSeg', 'f', v => { SEL.fill = v === '1'; lobbyPresence(); renderLobby(); });
 SEG('sensSeg', 'v', v => { IN.sens = +v; });
+for (const id of ['fpsSeg', 'fpsSeg2']) SEG(id, 'f', v => { CTRL.fps = v === '1'; saveCtrl(); syncFps(); });
+function syncFps() { for (const id of ['fpsSeg', 'fpsSeg2']) $(id).querySelectorAll('[data-f]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.f === '1') === !!CTRL.fps))); }
+syncFps();
 const perkLine = () => { $('perkT').textContent = `${LOOKS[SEL.ch].name}, ${LOOKS[SEL.ch].role.toLowerCase()}: ${LOOKS[SEL.ch].perk}.`; };
 $('soloBtn').onclick = () => { audioInit(); sfx('ui'); G.mode = 'select'; screen('select'); charCards($('chars'), perkLine); perkLine(); mapCards($('maps'), mapLine); mapLine(); };
 $('selBack').onclick = () => { G.mode = 'title'; screen('title'); };
@@ -3319,7 +3425,7 @@ function updateSky(dt) {
 const _cv = V3();
 function poseWorld(dt) {
   const t = skyU.time.value;
-  for (const p of G.players) { p.C.root.position.set(p.x, p.y, p.z); p.C.root.rotation.y = p.yaw; p.gun = gunOf(p).id; poseSurvivor(p.C, p, dt); p.C.ring.visible = G.players.length > 1 && !p.dead; p.C.root.visible = !p.dead; }
+  for (const p of G.players) { p.C.root.position.set(p.x, p.y, p.z); p.C.root.rotation.y = p.yaw; p.gun = gunOf(p).id; p.gunUp = !!gunOf(p).up; poseSurvivor(p.C, p, dt); p.C.ring.visible = G.players.length > 1 && !p.dead; p.C.root.visible = !p.dead; }
   poseZombies(t);
   drawPlanks(t);
   // doors falling away
@@ -3336,6 +3442,7 @@ function poseWorld(dt) {
   CRATE.beam.visible = C.st === 'idle' || C.st === 'spin' || C.st === 'show'; CRATE.beam.scale.set(1, C.st === 'spin' ? 1.4 : 1, 1);
   for (const m of Object.values(CRATE.gunM)) m.visible = false;
   CRATE.chicken.visible = false;
+  KILN.t = Math.max(0, (KILN.t || 0) - dt); const kt = KILN.t; KILN.ring.rotation.y += dt * (.6 + kt * 3); KILN.glow.scale.setScalar(1 + Math.sin(t * 3) * .05 + kt * .25); KILN.g.scale.set(1 + Math.sin(t * 40) * .03 * Math.min(1, kt), 1, 1 + Math.cos(t * 40) * .03 * Math.min(1, kt)); KILN.sign.visible = areaOpen(KILN.area) || Math.hypot(camera.position.x - KILN.x, camera.position.z - KILN.z) < 18;
   if (C.st === 'spin') { const k = Math.floor(Math.pow(C.t, 1.6) * 6); const id = C.t > 3.9 && C.gun ? C.gun : BOXPOOL[k % BOXPOOL.length]; CRATE.gunM[id].visible = true; CRATE.gun.position.set(0, .9 + Math.min(1, C.t / 1.2) * .9, .1); CRATE.gun.rotation.y = 0; if (Math.floor(C.t * 8) !== CRATE.lastTick) { CRATE.lastTick = Math.floor(C.t * 8); if (C.t < 3.8 && G.local && Math.hypot(sp.x - G.local.x, sp.z - G.local.z) < 12) sfx('tick', .5); } }
   else if (C.st === 'show' && C.gun) { CRATE.gunM[C.gun].visible = true; CRATE.gun.position.set(0, 1.8 + Math.sin(t * 3) * .06 - clamp((C.t - 4) / 3) * .7, .1); CRATE.gun.rotation.y = Math.sin(t * 1.5) * .4; }
   else if (C.st === 'chicken') { CRATE.chicken.visible = true; CRATE.chicken.position.set(0, 1.3 + Math.abs(Math.sin(t * 9)) * .5, .1); CRATE.chicken.rotation.set(0, t * 4, Math.sin(t * 12) * .3); }
@@ -3368,13 +3475,13 @@ const AQ = {ema: 1 / 60, t: 0, n: 0, top: 2};
 function autoQuality(raw) {
   if (Q.mode !== 'auto' || raw > .25 || G.mode !== 'play') return;
   AQ.ema += (raw - AQ.ema) * .06; AQ.t += raw; if (AQ.t < 1.2) return; AQ.t = 0;
-  const slow = 1 / 50, fast = 1 / 62;
+  const slow = 1 / 56, fast = 1 / 63;
   if (AQ.ema > slow) { if (Q.scale > .7) { Q.scale = Math.max(.68, Q.scale * .9); sizeTargets(); } else if (Q.level > 0) { Q.level--; Q.scale = .9; applyQuality(); syncQual(); } }
   else if (AQ.ema < fast) { if (Q.scale < 1) { Q.scale = Math.min(1, Q.scale * 1.05); sizeTargets(); } else if (Q.level < AQ.top && ++AQ.n > 8) { AQ.n = 0; Q.level++; Q.scale = .85; applyQuality(); syncQual(); } }
 }
 
 /* ───────── main loop ───────── */
-let last = performance.now();
+let last = performance.now(), lobbyT = 0, fpsT = 0;
 const FT = [];
 function frame(now) {
   const raw = Math.min(.25, (now - last) / 1000); last = now; const t0 = performance.now();
@@ -3401,6 +3508,8 @@ function frame(now) {
   PA.m.uniforms.ph.value = PN.m.uniforms.ph.value = renderer.domElement.height * Q.scale / (2 * Math.tan(camera.fov * Math.PI / 360));
   if (bannerT > 0 && (bannerT -= raw) <= 0) $('banner').classList.remove('on');
   if (toastT > 0 && (toastT -= raw) <= 0) $('toast').classList.remove('on');
+  if (G.mode === 'lobby' && NET.nr) { if (NET.mode === 'host') { for (const pe of others()) if (pe.presence && pe.presence.r === 'c') notePing(pe.peer, pe.presence); } else { const hp = NET.peers.find(q => q.presence && q.presence.r === 'h'), e = hp && (hp.presence.ec || []).find(r => r[0] === myPeerLabel()); if (e) readEcho([e[1], e[2]]); } lobbyT -= raw; if (lobbyT <= 0) { lobbyT = 1; lobbyPresence(); renderLobby(); } }
+  if (G.mode === 'play' || G.mode === 'pause') { fpsT -= raw; if (fpsT <= 0) { fpsT = .5; const e = $('fps'); e.classList.toggle('hide', !CTRL.fps); if (CTRL.fps) e.textContent = `${Math.round(STATS.fps)} fps` + (G.net === 'client' && NET.ping ? ` · ${Math.round(NET.ping)} ms` : ''); } } else $('fps').classList.add('hide');
   if (G.mode === 'results' && NET.mode === 'client') { const h = hostOf(); if (h && h.presence.st === 'play' && h.presence.s && h.presence.s.w <= 1 && !h.presence.s.o) startClientRun(); }
   if (G.mode === 'play' || G.mode === 'pause') { safely(hud, raw); musicStep(raw, G.phase === 'fight', clamp(G.zombies.length / 20)); }
   STATS.cpu = damp(STATS.cpu, performance.now() - t0, 3, raw);
@@ -3416,7 +3525,7 @@ setLoad(1);
 setTimeout(() => { G.mode = 'title'; screen('title'); STATS.readyMs = Math.round(performance.now()); tryUrlJoin(); }, 150);
 
 /* test hooks */
-window.DJ = {chooseMap, MAPLIST, HAZ, hazardAt, get map() { return CUR.id; }, G, NET, Q, IN, STATS, FT, CAM, GUNS, ZT, WINDOWS, DOORS, RACKS, DRINKS, CRATE_SPOTS, NAV, renderer, scene, camera, press, release, simulate, newRun, setQuality, applyAct, spawnZombie, startHostRun, joinWith, openLobby, endRun, hostSnapshot, areaOpen, openDoor, receive, give, useTargetOf, rayWalls, collide,
+window.DJ = {pingOf, KILN, UPNAME, UPCOL, TRACERS, gunName, LOOKS, chooseMap, MAPLIST, HAZ, hazardAt, get map() { return CUR.id; }, G, NET, Q, IN, STATS, FT, CAM, GUNS, ZT, WINDOWS, DOORS, RACKS, DRINKS, CRATE_SPOTS, NAV, renderer, scene, camera, press, release, simulate, newRun, setQuality, applyAct, spawnZombie, startHostRun, joinWith, openLobby, endRun, hostSnapshot, areaOpen, openDoor, receive, give, useTargetOf, rayWalls, collide,
   teleport(x, z) { const p = G.local; p.x = x; p.z = z; }, killAll() { for (const z of G.zombies) killZombie(z, null, 0); }, coins(n) { G.local.coins += n; }, ready: true};
 
 </script>
