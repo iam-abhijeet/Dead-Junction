@@ -13,7 +13,7 @@ Invite links look like `https://iam-abhijeet.github.io/Dead-Junction/?join=ABCD`
 
 ## Maps
 
-There are 10 maps: 5 looks, each with 2 layouts. Pick one on the solo screen, or in the lobby when you host (friends get the host's map). The game remembers your last map.
+There are 11 maps: 5 looks, each with 2 layouts, plus the Neon Tower. Pick one on the solo screen, or in the lobby when you host (friends get the host's map). The game remembers your last map.
 
 ### The looks
 
@@ -47,12 +47,27 @@ The Old Quarter is an abandoned street with an **old hotel you can go into and u
 
 Wrecked cars all over the street work as cover, like crate stacks. The tall coloured blocks around the edge, with balconies, awnings and water tanks, are for the view only.
 
+### Neon Tower (new in v5)
+
+One tall abandoned building in an old square, in the neon look.
+
+| Area | Opens with |
+|---|---|
+| Old Square (start, outside) | Open from the start |
+| Tower Lobby (ground floor) | Open from the start |
+| First Floor | 750-coin door at the foot of the first stairs |
+| Second Floor | 1000-coin door at the foot of the second stairs |
+| Rooftop | 1250-coin door at the foot of the third stairs |
+
+Every floor has windows you can jump out of. Zombies climb the outside walls to some first and second floor windows, and follow you up the stairs all the way to the roof. Cars in the square, a fountain and a reception counter give cover.
+
 ### Buildings and floors
 
 - Walk up and down the stairs smoothly; no jumping needed.
 - Floors and roofs stop bullets, blasts and zombie swipes between levels.
 - Zombies follow you upstairs by the stairs, and some climb the wall to the upstairs window.
-- Upstairs you can't use the Magic Crate, the Turbo Kiln or doors; go down for those.
+- Upstairs you can't use the Magic Crate or the Turbo Kiln; go down for those. Doors at the foot of a stair can be bought on that floor.
+- **Jump through building windows** (new in v5): windows without planks are building windows. Face one and press Jump to climb out; from upstairs you drop to the ground with no damage. Jump at the drainpipe next to an upstairs window to climb back in, or through a ground floor window. Zombies can't use these windows. You can only climb into a floor once its door is open.
 
 ## Survivors
 
@@ -124,6 +139,12 @@ Press **Host game** to get a 4-letter code, the map picker and an invite link. F
 - **Smooth play:** friends and zombies are drawn a fraction of a second behind the newest update and glide between updates on a steady clock, with a short guess ahead when a packet is late. Out-of-order packets are ignored. In a test over an uneven connection, frame-to-frame jerks dropped from 27% to under 4%.
 - **FPS counter:** turn it on in the title screen or pause menu; online it also shows your ping.
 - **Connections:** on GitHub Pages players connect to each other with WebRTC through the free PeerJS service; some strict mobile or office networks block these connections. The host's game is the one that counts: zombies, coins and doors are run on the host's device, so the host should be the player with the best phone and connection.
+
+## Full screen
+
+- On Android, iPad and PC, the game goes full screen when you tap Start, and there is a Full screen button on the title screen and in the pause menu.
+- Safari on iPhone does not let any web page hide its own bar. For true full screen there: tap Share, then **Add to Home Screen**, and open Dead Junction from your Home Screen. It then opens with no bars, sideways or upright.
+- Turning the phone refits the game to the new screen size straight away.
 
 ## Performance
 
