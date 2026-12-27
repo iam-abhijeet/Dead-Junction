@@ -523,48 +523,42 @@ function vnoise(x, y) { const i = Math.floor(x), j = Math.floor(y), f = x - i, g
 const fbm = (x, y, o = 4) => { let a = 0, f = 1, w = .5, t = 0; for (let i = 0; i < o; i++) { a += vnoise(x * f, y * f) * w; t += w; f *= 2.03; w *= .5; } return a / t; };
 const groundH = () => 0;
 // the same four rooms on every map; the map decides how they look, what stands in them and what hurts
-const AREAS = {
-  P: {name: 'Platform 1', x0: -16, x1: 16, z0: -6, z1: 6, open: true},
-  H: {name: 'Ticket Hall', x0: -16, x1: 16, z0: 6, z1: 20},
-  Y: {name: 'Signal Yard', x0: 16, x1: 38, z0: -6, z1: 20},
-  S: {name: 'Engine Shed', x0: -16, x1: 38, z0: 20, z1: 34},
-};
-const BOUNDS = {x0: -16, x1: 38, z0: -6, z1: 34};
-function areaAt(x, z) { for (const [k, A] of Object.entries(AREAS)) if (x >= A.x0 && x <= A.x1 && z >= A.z0 && z <= A.z1) return k; return null; }
-const DOORS = [
-  {id: 0, key: 'A', cost: 750, links: ['P', 'H'], to: 'H'},
-  {id: 1, key: 'B', cost: 1000, links: ['P', 'Y'], to: 'Y'},
-  {id: 2, key: 'C', cost: 1250, links: ['H', 'S'], to: 'S'},
-  {id: 3, key: 'D', cost: 1250, links: ['Y', 'S'], to: 'S'},
-];
+// the rooms, doors and wall runs come from the layout (layouts.js fills these in place)
+const AREAS = {};
+const BOUNDS = {x0: -40, x1: 38, z0: -6, z1: 34};
+function areaAt(x, z) { for (const k in AREAS) { const A = AREAS[k]; if (A.rects) { for (const R of A.rects) if (x >= R.x0 && x <= R.x1 && z >= R.z0 && z <= R.z1) return k; } else if (x >= A.x0 && x <= A.x1 && z >= A.z0 && z <= A.z1) return k; } return null; }
+// upper floors (a slab you walk on), stairs (a ramp between the ground and a floor), and slabs that stop bullets (floors and roofs)
+const FLOORS = [], RAMPS = [], SLABS = [];
+const inRect = (R, x, z, m = 0) => x >= R.x0 - m && x <= R.x1 + m && z >= R.z0 - m && z <= R.z1 + m;
+function rampAt(x, z) { for (const R of RAMPS) if (inRect(R, x, z)) return R; return null; }
+const rampU = (R, x, z) => clamp(R.axis === 'x' ? (R.dir > 0 ? (x - R.x0) / (R.x1 - R.x0) : (R.x1 - x) / (R.x1 - R.x0)) : (R.dir > 0 ? (z - R.z0) / (R.z1 - R.z0) : (R.z1 - z) / (R.z1 - R.z0)));
+function floorAt(x, z) { for (const F of FLOORS) if (inRect(F, x, z) && !(F.holes || []).some(h => inRect(h, x, z))) return F; return null; }
+// the height an entity stands at, from where it is and where it was (an upper floor only counts if you came up the stairs)
+function standY(x, z, prevY = 0) {
+  const R = rampAt(x, z); if (R) return R.y0 + (R.y1 - R.y0) * rampU(R, x, z);
+  if (prevY > 1.7) { const F = floorAt(x, z); if (F) return F.y; }
+  return 0;
+}
+// which walk layer: 0 the ground, 1 the upper floors, 2 the stairs
+const layerOf = (x, z, y) => rampAt(x, z) ? 2 : y > 1.7 ? 1 : 0;
+const DOORS = [];
 const WINDOWS = [];
 // wall runs: x1,z1,x2,z2, style, openings [centre along the run, width, kind, door key]
-const RUNS = [
-  [-16, -6, 16, -6, 'train', [[-9, 2.2, 'win'], [7, 2.2, 'win']]],
-  [16, -6, 38, -6, 'fence', [[28, 2.2, 'win']]],
-  [-16, -6, -16, 6, 'brick', [[0, 2.2, 'win']]],
-  [-16, 6, -16, 20, 'plaster', [[13, 2.2, 'win']]],
-  [-16, 20, -16, 34, 'shed', [[27, 2.2, 'win']]],
-  [38, -6, 38, 20, 'fence', [[2, 2.2, 'win'], [13, 2.2, 'win']]],
-  [38, 20, 38, 34, 'shed', [[28, 2.2, 'win']]],
-  [-16, 34, 38, 34, 'shed', [[-4, 2.2, 'win'], [22, 2.2, 'win']]],
-  [-16, 6, 16, 6, 'brick', [[0, 4, 'door', 'A']]],
-  [16, -6, 16, 6, 'brick', [[0, 4, 'door', 'B']]],
-  [16, 6, 16, 20, 'plaster', []],
-  [-16, 20, 16, 20, 'shed', [[-10, 4, 'door', 'C']]],
-  [16, 20, 38, 20, 'shed', [[28, 4, 'door', 'D']]],
-];
+// kinds: win (zombies climb in), win2 (the same, upstairs), door (a barricade bought with coins), gap (an open way in), view2 (an upstairs window to look out of)
+const RUNS = [];
 let STYLE = {}, BUILDING = false;
 
 /* ───────── colliders: capsules (a segment with a radius), bucketed in a grid ───────── */
 const CG = 4, colGrid = new Map(), cKey = (i, j) => (i + 500) * 1000 + (j + 500), COLS = [];
 function addCol(o) {
-  o.minx = Math.min(o.x1, o.x2) - o.r; o.maxx = Math.max(o.x1, o.x2) + o.r; o.minz = Math.min(o.z1, o.z2) - o.r; o.maxz = Math.max(o.z1, o.z2) + o.r; o.cells = []; o.on = o.on ?? true; o.h = o.h ?? 3; if (BUILDING) o.wld = 1;
+  o.minx = Math.min(o.x1, o.x2) - o.r; o.maxx = Math.max(o.x1, o.x2) + o.r; o.minz = Math.min(o.z1, o.z2) - o.r; o.maxz = Math.max(o.z1, o.z2) + o.r; o.cells = []; o.on = o.on ?? true; o.h = o.h ?? 3; o.y0 = o.y0 ?? 0; if (BUILDING) o.wld = 1;
   for (let i = Math.floor(o.minx / CG); i <= Math.floor(o.maxx / CG); i++) for (let j = Math.floor(o.minz / CG); j <= Math.floor(o.maxz / CG); j++) { const k = cKey(i, j); if (!colGrid.has(k)) colGrid.set(k, []); colGrid.get(k).push(o); o.cells.push(k); }
   COLS.push(o); return o;
 }
-const capC = (x, z, r, h = 3, extra = {}) => addCol({x1: x, z1: z, x2: x, z2: z, r, h, ...extra});
-const capS = (x1, z1, x2, z2, r, h = 3, extra = {}) => addCol({x1, z1, x2, z2, r, h, ...extra});
+const capC = (x, z, r, h = 3, extra = {}) => addCol({x1: x, z1: z, x2: x, z2: z, r, h, y0: LIFT, ...extra});
+const capS = (x1, z1, x2, z2, r, h = 3, extra = {}) => addCol({x1, z1, x2, z2, r, h, y0: LIFT, ...extra});
+// things built on an upper floor sit LIFT metres up
+let LIFT = 0;
 const _seen = new Set();
 function nearCols(x0, z0, x1, z1, fn) {
   _seen.clear();
@@ -578,7 +572,7 @@ function segClosest(o, x, z) { const dx = o.x2 - o.x1, dz = o.z2 - o.z1, L = dx 
 function collide(p, r, who = 'p', y = 0) {
   let hit = null;
   nearCols(p.x - r - 1, p.z - r - 1, p.x + r + 1, p.z + r + 1, o => {
-    if (o.zOnly && who !== 'z') return; if (o.pOnly && who !== 'p') return; if (y > o.h - .2) return;
+    if (o.zOnly && who !== 'z') return; if (o.pOnly && who !== 'p') return; if (y - o.y0 > o.h - .2 || y < o.y0 - 1.5) return;
     const [cx, cz] = segClosest(o, p.x, p.z), dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz), m = r + o.r;
     if (d < m) { if (d > 1e-5) { p.x = cx + dx / d * m; p.z = cz + dz / d * m; } else p.x += m; hit = o; }
   });
@@ -592,8 +586,10 @@ function rayWalls(x, z, dx, dz, maxD, y = 1.4, dy = 0) {
     if (o.noBullet) return;
     // capsule: ray vs the segment's two offset edges and the end circles
     const t = rayCapsule(x, z, dx, dz, o);
-    if (t >= 0 && t < best) { const yy = y + dy * t; if (yy < o.h && yy > -.1) best = t; }
+    if (t >= 0 && t < best) { const yy = y + dy * t; if (yy < o.y0 + o.h && yy > o.y0 - .1) best = t; }
   });
+  // floors and roofs: a ray that crosses one inside its edges (and not through the stair hole) stops there
+  if (dy) for (const F of SLABS) { const t = (F.y - y) / dy; if (t <= 0 || t >= best) continue; const hx = x + dx * t, hz = z + dz * t; if (inRect(F, hx, hz) && !(F.holes || []).some(h => inRect(h, hx, hz))) best = t; }
   return best;
 }
 function rayCircle(x, z, dx, dz, cx, cz, r) { const fx = x - cx, fz = z - cz, b = fx * dx + fz * dz, c = fx * fx + fz * fz - r * r; if (c < 0) return 0; const h = b * b - c; if (h < 0) return -1; const t = -b - Math.sqrt(h); return t >= 0 ? t : -1; }
@@ -718,13 +714,23 @@ function buildRuns(M) {
       const cx = x1 + ux * (c - base), cz = z1 + uz * (c - base);
       // posts either side of every opening
       for (const s of [-1, 1]) pillar(WL, cx + ux * s * w / 2, cz + uz * s * w / 2, S0.h + .1, .22, S0.post2 ?? S0.c2, S0.cap ?? S0.c);
+      const two = S0.h > UPY + 1, ax = cx - ux * w / 2, az = cz - uz * w / 2, bx = cx + ux * w / 2, bz = cz + uz * w / 2;
       if (kind === 'win') makeWindow(cx, cz, ux, uz, w, st);
-      else makeDoorGap(cx, cz, ux, uz, w, key, S0.h, M);
+      else if (kind === 'win2' || kind === 'view2') {
+        // solid wall below, then the opening upstairs
+        slab(WL, ax, az, bx, bz, 0, UPY, S0.t, S0.c, .14); capS(ax, az, bx, bz, S0.t / 2 + .02, UPY);
+        if (kind === 'win2') lifted(UPY, () => makeWindow(cx, cz, ux, uz, w, st + 'Up'));
+        else {
+          slab(WL, ax, az, bx, bz, UPY, UPY + .95, S0.t + .1, S0.sill ?? 0x6a5a4a, .14); slab(WL, ax, az, bx, bz, UPY + 2.5, S0.h, S0.t, S0.c, .14);
+          addCol({x1: ax, z1: az, x2: bx, z2: bz, r: S0.t / 2 + .02, h: 2.6, y0: UPY, noBullet: true});
+        }
+      } else if (kind === 'gap') { if (S0.h > 4) { slab(WL, ax, az, bx, bz, 3.1, S0.h, S0.t, S0.c, .14); if (two) addCol({x1: ax, z1: az, x2: bx, z2: bz, r: S0.t / 2 + .02, h: S0.h - 3.1, y0: 3.1}); } }
+      else { makeDoorGap(cx, cz, ux, uz, w, key, S0.h, M); if (S0.h > 4) slab(WL, ax, az, bx, bz, 3.3, S0.h, S0.t, S0.c, .14); }
     }
     wallPiece(st, x1 + ux * cur, z1 + uz * cur, x2, z2);
   }
   // corner posts
-  for (const [x, z] of [[-16, -6], [38, -6], [-16, 34], [38, 34], [16, -6], [16, 6], [16, 20], [-16, 6], [-16, 20], [38, 20]]) pillar(WL, x, z, 4.2, .4, M.corner[0], M.corner[1]);
+  for (const [x, z, h] of LAY.corners) pillar(WL, x, z, h || 4.2, .4, M.corner[0], M.corner[1]);
 }
 function makeWindow(cx, cz, ux, uz, w, st) {
   const nx = -uz, nz = ux; let sx = 1;
@@ -736,7 +742,8 @@ function makeWindow(cx, cz, ux, uz, w, st) {
   if (S0.k !== 'fence') slab(WL, cx - ux * w / 2, cz - uz * w / 2, cx + ux * w / 2, cz + uz * w / 2, 2.55, h, S0.t, S0.k === 'rock' || S0.k === 'hedge' ? S0.c2 : S0.c, .14);
   // players never pass a window; zombies only when the planks are gone (handled by the climb)
   const col = capS(cx - ux * w / 2, cz - uz * w / 2, cx + ux * w / 2, cz + uz * w / 2, .3, 2.4, {pOnly: false, win: true, noBullet: true});
-  const W = {id: WINDOWS.length, x: cx, z: cz, ux, uz, nx: inx, nz: inz, area, planks: 6, col, w, out: {x: cx - inx * 5, z: cz - inz * 5}, inn: {x: cx + inx * 1.3, z: cz + inz * 1.3}, tearT: 0, wob: 0};
+  let od = 5; while (od > 1.4 && areaAt(cx - inx * od, cz - inz * od)) od -= .5;
+  const W = {id: WINDOWS.length, x: cx, z: cz, y: LIFT, ux, uz, nx: inx, nz: inz, area, planks: 6, col, w, out: {x: cx - inx * od, z: cz - inz * od}, inn: {x: cx + inx * 1.3, z: cz + inz * 1.3}, tearT: 0, wob: 0};
   WINDOWS.push(W);
   return W;
 }
@@ -779,7 +786,7 @@ function paintGround(M) {
   const p = groundGeo.attributes.position, col = groundGeo.attributes.color.array, c = new THREE.Color();
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i) + GX, z = p.getZ(i) + GZ, a = areaAt(x, z), n = fbm(x * .15, z * .15);
-    M.ground(x, z, a, n, c);
+    if (!layGround(M, x, z, a, n, c)) M.ground(x, z, a, n, c);
     for (const h of HAZ) { const d = Math.hypot(x - h.x, z - h.z); if (d < h.r + .9) c.lerp(new THREE.Color(h.rim), clamp(1 - (d - h.r) / .9) * .8); }
     if (Math.abs(x - BOUNDS.x0) < .4 || Math.abs(x - BOUNDS.x1) < .4 || Math.abs(z - BOUNDS.z1) < .4) c.multiplyScalar(.7);
     c.toArray(col, i * 3);
@@ -824,7 +831,7 @@ const SPOTS = {
   benches: [[-8, 2.2, 0], [8, 2.2, 0], [-1.5, -4, Math.PI], [-10, 9.5, 0], [6, 9.5, 0], [-10, 12, Math.PI], [8, 13.5, Math.PI / 2]],
   crates: [[20, -3, 1.1], [21.2, -3.2, .8], [33, 16, 1.2], [34.3, 16.2, .9], [33.4, 17.3, .8], [20, 15, 1], [-13.5, 22.5, 1], [35.5, 31.5, 1.1], [20, 23, .9]],
   barrels: [[22, 10], [22.9, 10.6], [35, 6], [-10, 23], [-9.1, 23.4], [33, 23], [24, 31.8]],
-  lamps: [[-6, 4.8], [14, -4], [4, 4.8], [-13, 17], [12, 8], [0, 18.6], [19, 1], [36, 10], [24, 18.4], [-6, 22], [22, 32.6], [34, 22.5], [-12, 32.6]],
+  lamps: [[-6, 4.8], [14, -4], [4, 4.8], [-13, 17], [12, 8], [0, 18.6], [19, 1], [36, 10], [24, 18.4], [-6, 22], [18.5, 32.6], [34, 22.5], [-12, 32.6]],
 };
 // a ring of far scenery around the walls
 const RING = []; for (let i = 0; i < 40; i++) { const a = i * 2.39, d = 52 + (i % 5) * 7, x = GX + Math.cos(a) * d, z = GZ + Math.sin(a) * d * .8; if (z < -6 && z > -16) continue; RING.push([x, z, i]); }
@@ -863,14 +870,15 @@ function disposeGroup(g) {
 function buildWorld(id) {
   const M = MAPS[id] || MAPS.junction;
   if (CUR === M) return M;
+  applyLayout(LAYOUTS[M.layout || 'station']);
   disposeGroup(WGROUP); clearWorldCols();
   WINDOWS.length = 0; LAMPS.length = 0; DOORMESH.length = 0; HAZ.length = 0; WL.length = 0; PL.length = 0; GLOW.length = 0;
-  CUR = M; STYLE = M.style;
-  for (const k of Object.keys(AREAS)) AREAS[k].name = M.areas[k];
+  CUR = M; layStyles(M); STYLE = M.style;
+  for (const k of Object.keys(AREAS)) AREAS[k].name = M.areas[k] || k;
   for (const D of DOORS) D.name = AREAS[D.to].name;
-  for (const h of M.haz || []) HAZ.push({...h});
+  (M.haz || []).forEach((h, i) => { const sp = LAY.hazSpots && LAY.hazSpots[i]; HAZ.push(sp ? {...h, x: sp[0], z: sp[1]} : {...h}); });
   BUILDING = true;
-  try { buildSlots(M); } finally { BUILDING = false; }
+  try { if (LAY.id === 'station') { buildSlots(M); buildQuarter(M); } else { buildCity(M); for (const h of HAZ) M.hazard(h); buildRuns(M); } buildFixtures(); } finally { BUILDING = false; }
   paintGround(M);
   staticMesh = new THREE.Mesh(merge([...WL, ...PL]), CLAYP); staticMesh.castShadow = staticMesh.receiveShadow = true; WGROUP.add(staticMesh);
   if (GLOW.length) { glowMesh = new THREE.Mesh(merge(GLOW), glowMat); WGROUP.add(glowMesh); }
@@ -880,7 +888,7 @@ function buildWorld(id) {
 }
 
 /* planks on the windows: one instanced mesh for all of them */
-const plankIM = new THREE.InstancedMesh(merge([tint(CAP(.11, 2.1, 8), 0xa47444, 0, 0, 0, 1, 1, .6, 0, 0, Math.PI / 2), tint(S(.06, 6, 4), 0x3a3a3a, -.8, 0, .08), tint(S(.06, 6, 4), 0x3a3a3a, .8, 0, .08)]), CLAYP, 6 * 16);
+const plankIM = new THREE.InstancedMesh(merge([tint(CAP(.11, 2.1, 8), 0xa47444, 0, 0, 0, 1, 1, .6, 0, 0, Math.PI / 2), tint(S(.06, 6, 4), 0x3a3a3a, -.8, 0, .08), tint(S(.06, 6, 4), 0x3a3a3a, .8, 0, .08)]), CLAYP, 6 * 40);
 plankIM.castShadow = true; plankIM.frustumCulled = false; scene.add(plankIM);
 const PLANK_POSE = [[.95, .08], [1.35, -.12], [1.75, .1], [2.15, -.08], [1.15, .5], [1.95, -.45]];
 function drawPlanks(t) {
@@ -889,55 +897,91 @@ function drawPlanks(t) {
     const yaw = -Math.atan2(W.uz, W.ux);
     for (let i = 0; i < W.planks; i++) {
       const [y, r] = PLANK_POSE[i], wob = W.wob > 0 && i === W.planks - 1 ? Math.sin(t * 50) * .05 : 0;
-      _q.setFromEuler(_e.set(0, yaw, r + wob)); _m4.compose(_v.set(W.x + W.nx * .18, y, W.z + W.nz * .18), _q, _s.set(1, 1, 1)); plankIM.setMatrixAt(n++, _m4);
+      _q.setFromEuler(_e.set(0, yaw, r + wob)); _m4.compose(_v.set(W.x + W.nx * .18, y + W.y, W.z + W.nz * .18), _q, _s.set(1, 1, 1)); plankIM.setMatrixAt(n++, _m4);
     }
   }
-  plankIM.count = n; plankIM.instanceMatrix.needsUpdate = true;
+  plankIM.count = Math.min(n, 6 * 40); plankIM.instanceMatrix.needsUpdate = true;
 }
 const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = V3(), _s = V3();
 
-/* ───────── the walk grid: zombies follow a distance field toward the nearest survivor ───────── */
-const NAV = {cs: 1, x0: BOUNDS.x0, z0: BOUNDS.z0, w: BOUNDS.x1 - BOUNDS.x0, h: BOUNDS.z1 - BOUNDS.z0};
-NAV.block = new Uint8Array(NAV.w * NAV.h); NAV.dist = new Float32Array(NAV.w * NAV.h); NAV.q = new Int32Array(NAV.w * NAV.h * 4);
-const navIdx = (x, z) => { const i = Math.floor(x - NAV.x0), j = Math.floor(z - NAV.z0); return i < 0 || j < 0 || i >= NAV.w || j >= NAV.h ? -1 : j * NAV.w + i; };
+/* ───────── the walk grid: zombies follow a distance field toward the nearest survivor ─────────
+   three layers of the same grid: 0 the ground, 1 the upper floors, 2 the stairs. Stairs cells join the ground
+   at their bottom end and the floor at their top end (portals) */
+const NAV = {cs: 1, x0: 0, z0: 0, w: 0, h: 0, L: 3, n: 0, portals: new Map()};
+function navAlloc() {
+  NAV.x0 = Math.floor(BOUNDS.x0); NAV.z0 = Math.floor(BOUNDS.z0); NAV.w = Math.ceil(BOUNDS.x1) - NAV.x0; NAV.h = Math.ceil(BOUNDS.z1) - NAV.z0; NAV.n = NAV.w * NAV.h;
+  if (!NAV.block || NAV.block.length !== NAV.n * NAV.L) { NAV.block = new Uint8Array(NAV.n * NAV.L); NAV.dist = new Float32Array(NAV.n * NAV.L); NAV.q = new Int32Array(NAV.n * NAV.L * 4); }
+}
+const navIdx = (x, z, L = 0) => { const i = Math.floor(x - NAV.x0), j = Math.floor(z - NAV.z0); return i < 0 || j < 0 || i >= NAV.w || j >= NAV.h ? -1 : L * NAV.n + j * NAV.w + i; };
+// the layer and cell an entity is on
+const navAt = e => navIdx(e.x, e.z, layerOf(e.x, e.z, e.fy ?? e.y ?? 0));
 function rebuildNav() {
-  for (let j = 0; j < NAV.h; j++) for (let i = 0; i < NAV.w; i++) {
+  navAlloc(); NAV.portals.clear();
+  const W = NAV.w, Hh = NAV.h;
+  for (let L = 0; L < NAV.L; L++) for (let j = 0; j < Hh; j++) for (let i = 0; i < W; i++) {
     const x = NAV.x0 + i + .5, z = NAV.z0 + j + .5; let b = 0;
-    nearCols(x - 1.5, z - 1.5, x + 1.5, z + 1.5, o => { const [cx, cz] = segClosest(o, x, z); if (Math.hypot(x - cx, z - cz) < o.r + .38) { b = 1; return false; } });
-    if (!b) for (const h of HAZ) if (h.block && (x - h.x) ** 2 + (z - h.z) ** 2 < (h.r + .35) ** 2) { b = 1; break; }
-    NAV.block[j * NAV.w + i] = b;
+    const R = rampAt(x, z), F = floorAt(x, z);
+    if (L === 0 && R) b = 1;
+    else if (L === 1 && (R || !F)) b = 1;
+    else if (L === 2 && !R) b = 1;
+    const y = L === 0 ? 0 : L === 1 ? (F ? F.y : 0) : R ? R.y0 + (R.y1 - R.y0) * rampU(R, x, z) : 0;
+    if (!b) nearCols(x - 1.5, z - 1.5, x + 1.5, z + 1.5, o => { if (y - o.y0 > o.h - .2 || y < o.y0 - 1.5) return; const [cx, cz] = segClosest(o, x, z); if (Math.hypot(x - cx, z - cz) < o.r + .38) { b = 1; return false; } });
+    if (!b && L === 0) for (const h of HAZ) if (h.block && (x - h.x) ** 2 + (z - h.z) ** 2 < (h.r + .35) ** 2) { b = 1; break; }
+    NAV.block[L * NAV.n + j * W + i] = b;
+  }
+  // portals at both ends of every stair: the first and last rows of stair cells meet the ground and the floor
+  for (const R of RAMPS) {
+    const ax = R.axis === 'x', lo = ax ? R.x0 : R.z0, hi = ax ? R.x1 : R.z1, bot = R.dir > 0 ? lo : hi, top = R.dir > 0 ? hi : lo, s = R.dir > 0 ? 1 : -1;
+    const a0 = ax ? R.z0 : R.x0, a1 = ax ? R.z1 : R.x1;
+    for (let a = Math.floor(a0) + .5; a < a1; a += 1) {
+      const P = (u, L) => ax ? navIdx(u, a, L) : navIdx(a, u, L);
+      const link = (k1, k2) => { if (k1 < 0 || k2 < 0 || NAV.block[k1] || NAV.block[k2]) return; (NAV.portals.get(k1) || NAV.portals.set(k1, []).get(k1)).push(k2); (NAV.portals.get(k2) || NAV.portals.set(k2, []).get(k2)).push(k1); };
+      link(P(bot + s * .5, 2), P(bot - s * .5, 0));
+      link(P(top - s * .5, 2), P(top + s * .5, 1));
+    }
   }
 }
-// multi-source Dijkstra-ish (two-pass chamfer BFS) from target cells
+const NAVD = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
+// multi-source BFS from target cells; targets are [x, z] or [x, z, y]
 function navField(targets, out = NAV.dist) {
   out.fill(1e9); const q = NAV.q; let qh = 0, qt = 0;
-  for (const [x, z] of targets) { const k = navIdx(x, z); if (k >= 0 && !NAV.block[k]) { out[k] = 0; q[qt++] = k; } }
-  const W = NAV.w, D = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
+  for (const t of targets) { const k = navIdx(t[0], t[1], layerOf(t[0], t[1], t[2] || 0)); if (k >= 0 && !NAV.block[k]) { out[k] = 0; q[qt++] = k; } }
+  const W = NAV.w, N = NAV.n;
   while (qh < qt) {
-    const k = q[qh++], i = k % W, j = (k / W) | 0, d0 = out[k];
-    for (const [di, dj, c] of D) {
+    const k = q[qh++], L = (k / N) | 0, kk = k - L * N, i = kk % W, j = (kk / W) | 0, d0 = out[k], base = L * N;
+    for (const [di, dj, c] of NAVD) {
       const ni = i + di, nj = j + dj; if (ni < 0 || nj < 0 || ni >= W || nj >= NAV.h) continue;
-      const nk = nj * W + ni; if (NAV.block[nk]) continue;
-      if (di && dj && (NAV.block[j * W + ni] || NAV.block[nj * W + i])) continue;
+      const nk = base + nj * W + ni; if (NAV.block[nk]) continue;
+      if (di && dj && (NAV.block[base + j * W + ni] || NAV.block[base + nj * W + i])) continue;
       const nd = d0 + c; if (nd < out[nk] - 1e-4) { out[nk] = nd; if (qt < q.length) q[qt++] = nk; }
     }
+    const pl = NAV.portals.get(k); if (pl) for (const nk of pl) { const nd = d0 + 1; if (nd < out[nk] - 1e-4) { out[nk] = nd; if (qt < q.length) q[qt++] = nk; } }
   }
   return out;
 }
-// the downhill step from a point on a field
-function navDir(x, z, field = NAV.dist) {
-  const k = navIdx(x, z); if (k < 0) return null;
-  const W = NAV.w, i = k % W, j = (k / W) | 0; let best = field[k], bi = -1, bj = -1;
+// the downhill step from a point on a field (y picks the layer)
+function navDir(x, z, field = NAV.dist, y = 0) {
+  const k = navIdx(x, z, layerOf(x, z, y)); if (k < 0) return null;
+  const W = NAV.w, N = NAV.n, L = (k / N) | 0, kk = k - L * N, i = kk % W, j = (kk / W) | 0, base = L * N; let best = field[k], bk = -1;
   for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
     if (!di && !dj) continue; const ni = i + di, nj = j + dj; if (ni < 0 || nj < 0 || ni >= W || nj >= NAV.h) continue;
-    const nk = nj * W + ni; if (NAV.block[nk]) continue; if (di && dj && (NAV.block[j * W + ni] || NAV.block[nj * W + i])) continue;
-    if (field[nk] < best) { best = field[nk]; bi = ni; bj = nj; }
+    const nk = base + nj * W + ni; if (NAV.block[nk]) continue; if (di && dj && (NAV.block[base + j * W + ni] || NAV.block[base + nj * W + i])) continue;
+    if (field[nk] < best) { best = field[nk]; bk = nk; }
   }
-  if (bi < 0) return null;
-  const tx = NAV.x0 + bi + .5 - x, tz = NAV.z0 + bj + .5 - z, l = Math.hypot(tx, tz) || 1; return [tx / l, tz / l, field[k]];
+  const pl = NAV.portals.get(k); if (pl) for (const nk of pl) if (field[nk] < best) { best = field[nk]; bk = nk; }
+  if (bk < 0 && NAV.block[k]) {
+    // standing in a blocked cell (wedged against a wall or in a corner): head for the best open cell nearby, so nobody stays stuck
+    for (let r = 1; r <= 2 && bk < 0; r++) { let bv = 1e9; for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
+      if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue; const ni = i + di, nj = j + dj; if (ni < 0 || nj < 0 || ni >= W || nj >= NAV.h) continue;
+      const nk = base + nj * W + ni; if (NAV.block[nk] || field[nk] >= 1e8) continue; const v = field[nk] + Math.hypot(di, dj); if (v >= bv) continue;
+      const cx = NAV.x0 + ni + .5 - x, cz = NAV.z0 + nj + .5 - z, cl = Math.hypot(cx, cz); if (rayWalls(x, z, cx / cl, cz / cl, cl, y + 1) < cl - .3) continue; bv = v; bk = nk; } }
+  }
+  if (bk < 0) return null;
+  const bb = bk % N, tx = NAV.x0 + bb % W + .5 - x, tz = NAV.z0 + ((bb / W) | 0) + .5 - z, l = Math.hypot(tx, tz) || 1; return [tx / l, tz / l, field[k]];
 }
-// nearest walkable cell centre to a point (for spots right next to walls)
-function navNear(x, z) { for (let r = 0; r < 4; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) { const k = navIdx(x + di, z + dj); if (k >= 0 && !NAV.block[k]) return [Math.floor(x + di - NAV.x0) + NAV.x0 + .5, Math.floor(z + dj - NAV.z0) + NAV.z0 + .5]; } return [x, z]; }
+// nearest walkable cell centre to a point (for spots right next to walls); y picks the layer
+function navNear(x, z, y = 0) { const L = layerOf(x, z, y); for (let r = 0; r < 4; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) { const k = navIdx(x + di, z + dj, L); if (k >= 0 && !NAV.block[k]) return [Math.floor(x + di - NAV.x0) + NAV.x0 + .5, Math.floor(z + dj - NAV.z0) + NAV.z0 + .5]; } return [x, z]; }
+navAlloc();
 
 /* ===== maps.js ===== */
 /* ───────── the five maps. Same four rooms and doors; each has its own look, cover, lights, sky and hazard ───────── */
@@ -1332,11 +1376,6 @@ addMap({
   },
 });
 
-// pick up the map they used last time
-const MAPKEY = 'dj-map-v1';
-let savedMap = 'junction'; try { const v = localStorage.getItem(MAPKEY); if (v && MAPS[v]) savedMap = v; } catch (_) {}
-buildWorld(savedMap);
-function chooseMap(id, save = true) { if (!MAPS[id]) id = 'junction'; buildWorld(id); if (save) try { localStorage.setItem(MAPKEY, id); } catch (_) {} return CUR; }
 
 /* ===== chars.js ===== */
 /* ───────── guns: stats and round clay models (barrel along +z, grip at the origin) ───────── */
@@ -1592,6 +1631,8 @@ function poseZombies(t) {
       J.torso.rotation.x += -.35 * up + .7 * dn; J.armL.rotation.x = -2.6 * up - .6 + dn * 1.4; J.armR.rotation.x = -2.5 * up - .5 + dn * 1.3; J.head.rotation.x += .3 * up;
     } else if (z.st === 'climb') {
       const u = clamp(z.stT / z.climbD); lift = Math.sin(u * Math.PI) * .9; J.torso.rotation.x = .9 * Math.sin(u * Math.PI); J.armL.rotation.x = J.armR.rotation.x = -2.4; J.legL.rotation.x = -1.2 * Math.sin(u * Math.PI);
+    } else if (z.st === 'scale') { // climbing a wall to an upstairs window: arms reach up in turn
+      const t = Math.sin(z.stT * 9); J.armL.rotation.x = -2.9 + t * .4; J.armR.rotation.x = -2.9 - t * .4; J.legL.rotation.x = -.8 + t * .6; J.legR.rotation.x = -.8 - t * .6; J.torso.rotation.x = .2;
     } else if (z.st === 'rise') {
       const u = sstep(0, 1.1, z.stT); lift = -(1 - u) * 1.3 * s; J.armL.rotation.x = -2.8 + u * 1.4; J.armR.rotation.x = -2.6 + u * 1.3;
     } else if (z.st === 'die') {
@@ -1644,9 +1685,8 @@ const CRATE = {g: new THREE.Group(), lid: new THREE.Group(), gun: new THREE.Grou
   const C = [tint(S(.32, 16, 12), 0xffd23a, 0, 0, 0, 1, 1.1, 1), tint(S(.2, 14, 10), 0xffd23a, 0, .38, .1), tint(S(.07, 8, 6), 0xff3a2a, 0, .6, .08, .6, 1.3, 1), tint(new THREE.ConeGeometry(.07, .18, 8), 0xff8a1a, 0, .36, .32, 1, 1, 1, Math.PI / 2), tint(S(.04, 6, 4), 0x111111, .09, .44, .24), tint(S(.04, 6, 4), 0x111111, -.09, .44, .24), tint(S(.14, 10, 8), 0xffe060, .3, .05, -.05, .4, 1, 1), tint(S(.14, 10, 8), 0xffe060, -.3, .05, -.05, .4, 1, 1)];
   CRATE.chicken = new THREE.Mesh(merge(C), CLAYV); CRATE.chicken.visible = false; CRATE.g.add(CRATE.chicken);
   scene.add(CRATE.g);
-  CRATE.cols = CRATE_SPOTS.map(sp => capS(sp.x - .8, sp.z, sp.x + .8, sp.z, .55, 1, {on: false}));
-  // the empty spot shows a small chalk mark
-  CRATE.marks = CRATE_SPOTS.map(sp => { const m = new THREE.Mesh(new THREE.RingGeometry(.6, .75, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: 0xb080ff, transparent: true, opacity: .5, depthWrite: false})); m.position.set(sp.x, .03, sp.z); scene.add(m); return m; });
+  // its colliders and the chalk marks on the empty spot are made for each map (buildFixtures)
+  CRATE.cols = []; CRATE.marks = [];
 }
 
 /* ───────── drink stalls, gun racks on the walls, drops ───────── */
@@ -1657,39 +1697,9 @@ const DRINKS = {
   sharbat: {name: 'Gulab Sharbat', cost: 1500, desc: 'help friends up 2x faster; alone: get yourself up once', col: 0xff7aa8, x: -13.6, z: 32.4, yaw: Math.PI, area: 'S', ic: 'G', css: '#ff7aa8'},
 };
 const DRINKIDS = Object.keys(DRINKS);
-{
-  const L = [];
-  for (const [k, D] of Object.entries(DRINKS)) {
-    const c = Math.cos(D.yaw), s = Math.sin(D.yaw);
-    const at = (x, z) => [D.x + x * c + z * s, D.z - x * s + z * c];
-    const [ax, az] = at(0, 0);
-    L.push(tint(RB(1.6, 1, .9, .25), 0x5a3a2a, ax, .5, az, 1, 1, 1, 0, D.yaw), tint(RB(1.7, .12, 1, .06), 0xd8c8a0, ax, 1.05, az, 1, 1, 1, 0, D.yaw));
-    for (const x of [-.7, .7]) { const [px, pz] = at(x, -.35); L.push(tint(CAP(.05, 1.5, 6), 0x3a2a20, px, 1.8, pz)); }
-    const [rx, rz] = at(0, -.35); L.push(tint(new THREE.CylinderGeometry(1.1, 1.1, 1.7, 16, 1, false, 0, Math.PI), D.col, rx, 2.6, rz, 1, .25, .6, Math.PI / 2, D.yaw + Math.PI / 2, 0));
-    for (let i = 0; i < 3; i++) { const [gx, gz] = at(-.4 + i * .4, .1); L.push(tint(new THREE.CylinderGeometry(.09, .07, .26, 12), D.col, gx, 1.24, gz), tint(S(.09, 8, 6), 0xffffff, gx, 1.38, gz, 1, .3, 1)); }
-    const [kx, kz] = at(.5, -.2); if (k === 'chai') L.push(tint(S(.22, 14, 10), 0x9aa0a8, kx, 1.32, kz, 1, .8, 1), tint(CAP(.03, .2, 6), 0x9aa0a8, kx - .25, 1.38, kz, 1, 1, 1, 0, 0, 1));
-    capC(ax, az, .85, 1.2);
-    const sg = labelSprite(D.name, D.css, D.cost + ''); const [sx, sz] = at(0, .2); sg.position.set(sx, 2.25, sz); sg.scale.set(2.2, 1.1, 1); scene.add(sg); D.sign = sg;
-  }
-  const m = new THREE.Mesh(merge(L), CLAYP); m.castShadow = m.receiveShadow = true; scene.add(m);
-}
-const RACKS = [
-  {gun: 'buzz', x: 8.5, z: 5.62, yaw: Math.PI, area: 'P'},
-  {gun: 'thunder', x: -15.62, z: 9, yaw: Math.PI / 2, area: 'H'},
-  {gun: 'ranger', x: 16.62, z: 13, yaw: Math.PI / 2, area: 'Y'},
-  {gun: 'long', x: 2, z: 33.62, yaw: Math.PI, area: 'S'},
-];
-{
-  const L = [];
-  for (const R of RACKS) {
-    const G0 = GUNS[R.gun];
-    L.push(tint(RB(1.6, .9, .08, .06), 0x3a2a20, R.x, 1.7, R.z, 1, 1, 1, 0, R.yaw));
-    const gm = new THREE.Mesh(GUNGEO[R.gun], CLAYV); gm.position.set(R.x + Math.sin(R.yaw) * .1, 1.7, R.z + Math.cos(R.yaw) * .1); gm.rotation.set(0, R.yaw + Math.PI / 2, 0); gm.scale.setScalar(1.5); scene.add(gm);
-    const sg = labelSprite(G0.name, '#ffd34a', G0.cost + ''); sg.position.set(R.x + Math.sin(R.yaw) * .3, 2.5, R.z + Math.cos(R.yaw) * .3); sg.scale.set(1.9, .95, 1); scene.add(sg); R.sign = sg;
-    R.ux = Math.sin(R.yaw); R.uz = Math.cos(R.yaw);
-  }
-  const m = new THREE.Mesh(merge(L), CLAYP); scene.add(m);
-}
+// the stalls themselves are built for each map (buildFixtures in layouts.js)
+// gun racks on the walls: filled in by the layout
+const RACKS = [];
 const PUPS = {
   ammo: {name: 'Ammo Bag', col: 0x6ad040, css: '#9dff5a', ic: 'A'},
   double: {name: 'Double Coins', col: 0xffd040, css: '#ffd34a', ic: '2x'},
@@ -1724,9 +1734,516 @@ const KILN = {x: 10, z: 32.6, area: 'S', g: new THREE.Group(), glow: null, ring:
   const gm = new THREE.MeshBasicMaterial({vertexColors: true}); gm.color.setScalar(2.4); KILN.glow = new THREE.Mesh(merge(GLW), gm); KILN.g.add(KILN.glow);
   KILN.ring = new THREE.Mesh(new THREE.TorusGeometry(1.35, .05, 8, 40).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({color: new THREE.Color(0xb050ff).multiplyScalar(2)})); KILN.ring.position.y = .08; KILN.g.add(KILN.ring);
   KILN.g.position.set(KILN.x, 0, KILN.z); KILN.g.rotation.y = Math.PI; scene.add(KILN.g);
-  capC(KILN.x, KILN.z, .95, 2.2);
   const sg = labelSprite('Turbo Kiln', '#d8a0ff', UPCOST + ''); sg.position.set(KILN.x, 2.9, KILN.z - .4); sg.scale.set(2.2, 1.1, 1); scene.add(sg); KILN.sign = sg;
 }
+
+/* ===== layouts.js ===== */
+/* ───────── layouts: where the rooms, walls, doors, stairs and shops are. Every look (theme) comes in two layouts:
+   the station with the Old Quarter beside it, and the abandoned city. A map is a look plus a layout ───────── */
+const LAYOUTS = {};
+let LAY = null;
+const STALLS = []; // drink stalls: a drink can have more than one stall
+const CAMO = {x: 0, z: 0}; // where the menu camera and the line-up stand
+const UPY = 3.4; // the height of every upper floor
+
+// the hotel: two floors, stairs along the south wall, entry from the east. (ox, oz) is its north-west corner, 14 by 12
+function hotelSpec(ox, oz, area) {
+  const X = x => ox + x, Z = z => oz + z;
+  return {
+    area,
+    runs: [
+      [X(0), Z(0), X(14), Z(0), 'hotel', [[X(6), 2.2, 'win'], [X(10.5), 2.2, 'win2']]],
+      [X(0), Z(0), X(0), Z(12), 'hotel', [[Z(5), 2.2, 'win']]],
+      [X(14), Z(0), X(14), Z(12), 'hotel', [[Z(6), 3, 'gap'], [Z(2.5), 2, 'view2']]],
+      [X(0), Z(12), X(14), Z(12), 'hotel', [[X(12), 2, 'view2']]],
+    ],
+    corners: [[X(0), Z(0), UPY * 2 + .4], [X(14), Z(0), UPY * 2 + .4], [X(0), Z(12), UPY * 2 + .4], [X(14), Z(12), UPY * 2 + .4]],
+    floor: {x0: X(.25), x1: X(13.75), z0: Z(.25), z1: Z(11.75), y: UPY, holes: [{x0: X(3), x1: X(10), z0: Z(8.5), z1: Z(11.75)}]},
+    ramp: {x0: X(3), x1: X(10), z0: Z(8.5), z1: Z(11.75), axis: 'x', dir: -1, y0: 0, y1: UPY},
+    roof: {x0: X(-.3), x1: X(14.3), z0: Z(-.3), z1: Z(12.3), y: UPY * 2},
+    // walls inside: the stair side (full height, it is the railing upstairs too), under the top of the stairs, the railing at the bottom
+    inner: [
+      {x1: X(3), z1: Z(8.5), x2: X(10), z2: Z(8.5), y0: 0, h: UPY + 1.1, kind: 'stairside'},
+      {x1: X(3), z1: Z(8.5), x2: X(3), z2: Z(11.75), y0: 0, h: UPY - .4, kind: 'under'},
+      {x1: X(10), z1: Z(8.5), x2: X(10), z2: Z(11.75), y0: UPY - .2, h: 1.2, kind: 'rail'},
+      // upstairs: a wall between the two rooms with a doorway
+      {x1: X(7), z1: Z(.25), x2: X(7), z2: Z(3.8), y0: UPY, h: UPY, kind: 'wall2'},
+      {x1: X(7), z1: Z(5.8), x2: X(7), z2: Z(8.5), y0: UPY, h: UPY, kind: 'wall2'},
+    ],
+    counter: [X(5), Z(4.5), X(9), Z(4.5)],
+    rack: {gun: 'thunder', x: X(3.5), z: Z(.38), yaw: 0, area, y: UPY},
+    stall: {id: 'chai', x: X(12.8), z: Z(1.7), yaw: -Math.PI / 2, area, y: UPY},
+  };
+}
+// the godown: one big hall with crate stacks, (ox, oz) its north-west corner, 16 wide and d deep
+function godownSpec(ox, oz, d, area, north, east) {
+  const X = x => ox + x, Z = z => oz + z;
+  return {
+    area,
+    runs: [
+      [X(0), Z(0), X(16), Z(0), 'godown', north],
+      [X(0), Z(0), X(0), Z(d), 'godown', [[Z(d - 7), 2.2, 'win']]],
+      [X(16), Z(0), X(16), Z(d), 'godown', east],
+      [X(0), Z(d), X(16), Z(d), 'godown', [[X(7), 2.2, 'win'], [X(12.5), 2.2, 'win']]],
+    ],
+    corners: [[X(0), Z(0), 5], [X(16), Z(0), 5], [X(0), Z(d), 5], [X(16), Z(d), 5]],
+    roof: {x0: X(-.3), x1: X(16.3), z0: Z(-.3), z1: Z(d + .3), y: 4.6},
+    crates: [[X(4), Z(4), 1.1], [X(5.1), Z(4.4), .8], [X(10), Z(6), 1.2], [X(6), Z(d - 4), 1], [X(12), Z(d - 3), 1.1], [X(12.9), Z(d - 3.6), .8]],
+    stall: {id: 'sharbat', x: X(1.4), z: Z(d - 3), yaw: Math.PI / 2, area},
+  };
+}
+
+/* ── 1. the station, with the Old Quarter to the west across a narrow alley ── */
+{
+  const H = hotelSpec(-40, -6, 'Q'), Gd = godownSpec(-40, 20, 14, 'Q', [[-29, 4, 'gap']], [[26.5, 3.5, 'gap']]);
+  LAYOUTS.station = {
+    id: 'station', name: 'Station',
+    bounds: {x0: -40, x1: 38, z0: -6, z1: 34},
+    start: 'P', spawn: [0, 0], cam: [0, 0],
+    areas: {
+      P: {x0: -16, x1: 16, z0: -6, z1: 6, open: true},
+      H: {x0: -16, x1: 16, z0: 6, z1: 20},
+      Y: {x0: 16, x1: 38, z0: -6, z1: 20},
+      S: {x0: -16, x1: 38, z0: 20, z1: 34},
+      Q: {x0: -40, x1: -19, z0: -6, z1: 34, rects: [{x0: -40, x1: -19, z0: -6, z1: 34}, {x0: -19, x1: -16, z0: 15.4, z1: 18.6}]},
+    },
+    doors: [
+      {key: 'A', cost: 750, links: ['P', 'H'], to: 'H'},
+      {key: 'B', cost: 1000, links: ['P', 'Y'], to: 'Y'},
+      {key: 'C', cost: 1250, links: ['H', 'S'], to: 'S'},
+      {key: 'D', cost: 1250, links: ['Y', 'S'], to: 'S'},
+      {key: 'E', cost: 1500, links: ['H', 'Q'], to: 'Q'},
+    ],
+    runs: [
+      [-16, -6, 16, -6, 'train', [[-9, 2.2, 'win'], [7, 2.2, 'win']]],
+      [16, -6, 38, -6, 'fence', [[28, 2.2, 'win']]],
+      [-16, -6, -16, 6, 'brick', [[0, 2.2, 'win']]],
+      [-16, 6, -16, 20, 'plaster', [[11.5, 2.2, 'win'], [17, 3.2, 'door', 'E']]],
+      [-16, 20, -16, 34, 'shed', [[27, 2.2, 'win']]],
+      [38, -6, 38, 20, 'fence', [[2, 2.2, 'win'], [13, 2.2, 'win']]],
+      [38, 20, 38, 34, 'shed', [[28, 2.2, 'win']]],
+      [-16, 34, 38, 34, 'shed', [[-4, 2.2, 'win'], [22, 2.2, 'win']]],
+      [-16, 6, 16, 6, 'brick', [[0, 4, 'door', 'A']]],
+      [16, -6, 16, 6, 'brick', [[0, 4, 'door', 'B']]],
+      [16, 6, 16, 20, 'plaster', []],
+      [-16, 20, 16, 20, 'shed', [[-10, 4, 'door', 'C']]],
+      [16, 20, 38, 20, 'shed', [[28, 4, 'door', 'D']]],
+      // the Old Quarter: its own walls, the alley side and the short covered way from the Ticket Hall
+      [-26, -6, -19, -6, 'quarter', [[-22.5, 2.2, 'win']]],
+      [-40, 6, -40, 20, 'quarter', [[13, 2.2, 'win']]],
+      [-24, 34, -19, 34, 'quarter', []],
+      [-19, -6, -19, 15.4, 'quarter', [[3, 2.2, 'win']]],
+      [-19, 18.6, -19, 34, 'quarter', [[28, 2.2, 'win']]],
+      [-19, 15.4, -16, 15.4, 'quarter', []],
+      [-19, 18.6, -16, 18.6, 'quarter', []],
+      ...H.runs, ...Gd.runs,
+    ],
+    corners: [[-16, -6], [38, -6], [-16, 34], [38, 34], [16, -6], [16, 6], [16, 20], [-16, 6], [-16, 20], [38, 20], [-19, -6], [-19, 34], [-40, 34], [-19, 15.4], [-19, 18.6], ...H.corners, ...Gd.corners],
+    hotel: H, godown: Gd,
+    crates: [{x: -11.6, z: 4.6, yaw: Math.PI, area: 'P', name: 'Platform 1'}, {x: 30, z: 32.6, yaw: Math.PI, area: 'S', name: 'Engine Shed'}],
+    racks: [
+      {gun: 'buzz', x: 8.5, z: 5.62, yaw: Math.PI, area: 'P'},
+      {gun: 'thunder', x: -15.62, z: 8.5, yaw: Math.PI / 2, area: 'H'},
+      {gun: 'ranger', x: 16.62, z: 13, yaw: Math.PI / 2, area: 'Y'},
+      {gun: 'long', x: 2, z: 33.62, yaw: Math.PI, area: 'S'},
+      H.rack,
+    ],
+    stalls: [
+      {id: 'lassi', x: 12.5, z: 18.6, yaw: Math.PI, area: 'H'},
+      {id: 'chai', x: 13.6, z: 4.4, yaw: Math.PI, area: 'P'},
+      {id: 'nimbu', x: 35.5, z: -4.2, yaw: 0, area: 'Y'},
+      {id: 'sharbat', x: -13.6, z: 32.4, yaw: Math.PI, area: 'S'},
+      H.stall, Gd.stall,
+    ],
+    kiln: {x: 10, z: 32.6, area: 'S'},
+    slipArea: 'Y',
+    // cover and lamps in the Old Quarter street
+    qcars: [[-22.5, 0, Math.PI / 2], [-35, 10.6, .1], [-28.5, 16.2, -.15], [-22, 11, Math.PI / 2 - .2]],
+    qlamps: [[-20, -3.5], [-33, 7.2], [-20, 21.5], [-37, 18.6]],
+    qprops: [[-31, 12.8, 'bin'], [-25, 7.4, 'bin'], [-38.4, 7.4, 'tyres'], [-20.2, 32.6, 'tyres']],
+  };
+}
+
+/* ── 2. the abandoned city: a long main street, a hotel and a plaza to the north, a godown and a garage to the south ── */
+{
+  const H = hotelSpec(-40, -6, 'O'), Gd = godownSpec(-40, 19, 15, 'G', [[-31, 3.4, 'door', 'G']], [[27, 2.2, 'win']]);
+  LAYOUTS.city = {
+    id: 'city', name: 'City',
+    bounds: {x0: -40, x1: 38, z0: -6, z1: 34},
+    start: 'M', spawn: [0, 15], cam: [0, 13.9],
+    areas: {
+      M: {x0: -40, x1: 38, z0: 11, z1: 19, open: true},
+      O: {x0: -40, x1: -20, z0: -6, z1: 11},
+      Z: {x0: -20, x1: 14, z0: -6, z1: 11},
+      G: {x0: -40, x1: -24, z0: 19, z1: 34},
+      R: {x0: -24, x1: 10, z0: 19, z1: 34},
+    },
+    doors: [
+      {key: 'Z', cost: 750, links: ['M', 'Z'], to: 'Z'},
+      {key: 'O', cost: 1000, links: ['M', 'O'], to: 'O'},
+      {key: 'G', cost: 1250, links: ['M', 'G'], to: 'G'},
+      {key: 'R', cost: 1250, links: ['M', 'R'], to: 'R'},
+    ],
+    runs: [
+      // the ends of the main street
+      [-40, 11, -40, 19, 'fence', [[15, 2.2, 'win']]],
+      [38, 11, 38, 19, 'fence', [[13, 2.2, 'win'], [17, 2.2, 'win']]],
+      // hotel yard
+      [-26, -6, -20, -6, 'fence', [[-23, 2.2, 'win']]],
+      [-40, 6, -40, 11, 'fence', []],
+      [-40, 11, -20, 11, 'fence', [[-23, 3.2, 'door', 'O']]],
+      [-20, -6, -20, 11, 'brick', []],
+      // plaza
+      [-20, -6, 14, -6, 'brick', [[-12, 2.2, 'win'], [0, 2.2, 'win'], [9, 2.2, 'win']]],
+      [-20, 11, 14, 11, 'brick', [[-10, 4, 'door', 'Z']]],
+      [14, -6, 14, 11, 'facade', [[3, 2.2, 'win']]],
+      // the shop block north-east, only its front is reachable: zombies come out of its broken doors
+      [14, 11, 38, 11, 'facade', [[20, 2.2, 'win'], [32, 2.2, 'win']]],
+      [14, -6, 38, -6, 'facade', []], [38, -6, 38, 11, 'facade', []],
+      // garage
+      [-24, 19, 10, 19, 'shed', [[-6, 4, 'door', 'R']]],
+      [-24, 34, 10, 34, 'shed', [[-16, 2.2, 'win'], [2, 2.2, 'win']]],
+      [10, 19, 10, 34, 'facade', [[26, 2.2, 'win']]],
+      // the shop block south-east
+      [10, 19, 38, 19, 'facade', [[16, 2.2, 'win'], [28, 2.2, 'win']]],
+      [10, 34, 38, 34, 'facade', []], [38, 19, 38, 34, 'facade', []],
+      ...H.runs, ...Gd.runs,
+    ],
+    corners: [[-40, 11], [-40, 19], [38, 11], [38, 19], [-20, -6], [-20, 11], [14, -6], [14, 11], [10, 19], [10, 34], [-24, 34], [-26, -6], [38, -6], [38, 34], ...H.corners, ...Gd.corners],
+    hotel: H, godown: Gd,
+    blocks: [{x0: 14, x1: 38, z0: -6, z1: 11, face: 's'}, {x0: 10, x1: 38, z0: 19, z1: 34, face: 'n'}],
+    crates: [{x: 20, z: 18.4, yaw: Math.PI, area: 'M', name: 'Main Street'}, {x: 4, z: -4.6, yaw: 0, area: 'Z', name: 'the plaza'}],
+    racks: [
+      {gun: 'buzz', x: -14, z: 18.62, yaw: Math.PI, area: 'M'},
+      H.rack,
+      {gun: 'ranger', x: 13.62, z: 6, yaw: -Math.PI / 2, area: 'Z'},
+      {gun: 'long', x: 9.62, z: 29, yaw: -Math.PI / 2, area: 'R'},
+      {gun: 'thunder', x: -24.38, z: 28, yaw: Math.PI / 2, area: 'R'},
+    ],
+    stalls: [
+      {id: 'lassi', x: 26, z: 12.4, yaw: 0, area: 'M'},
+      H.stall,
+      {id: 'nimbu', x: -16, z: -4.4, yaw: 0, area: 'Z'},
+      Gd.stall,
+    ],
+    kiln: {x: -8, z: 32.6, area: 'R'},
+    slipArea: 'Z',
+    hazSpots: [[6, 15.2], [-9, 3], [-15, 27]],
+    fountain: [-3, 2.5],
+    cars: [
+      [-30, 13.4, .05], [-17, 16.8, Math.PI + .12], [-3, 13.2, -.1], [9, 17, Math.PI - .2], [24, 14.6, .5], [33, 16.6, Math.PI / 2 + .2],
+      [-31, 7.5, .1], [6, 7, -.6], [-15, 5, .9], [10, -2.5, Math.PI / 2],
+      [-18, 23, 0], [-10, 29, Math.PI / 2 + .3], [2, 23.4, -.2], [5, 29.6, Math.PI / 2], [-20, 31, .2], [-30, 31.5, .05],
+    ],
+    lamps: [[-34, 11.6], [-20, 18.4], [-6, 11.6], [8, 18.4], [22, 11.6], [34, 18.4], [-15.5, -4.6], [10, 4], [-22, 3], [-14, 33.2], [6, 33.2], [-33, 21.2]],
+    props: [[-6, 9.6, 'bench'], [2, 9.6, 'bench'], [-12, 0, 'tree'], [8, 1, 'tree'], [-3, -4, 'tree'], [12, 9.4, 'bin'], [-26, 18.4, 'bin'], [30, 12.2, 'bin'], [-21.5, 25, 'tyres'], [8.4, 21, 'tyres'], [1, 32.8, 'tyres'], [-36, 12.2, 'stop'], [-10, 18.2, 'stop']],
+  };
+}
+
+// put a layout's rooms, doors and wall runs in place (the arrays other code holds stay the same objects)
+function applyLayout(L) {
+  if (LAY === L) return; LAY = L;
+  for (const k of Object.keys(AREAS)) delete AREAS[k];
+  for (const [k, A] of Object.entries(L.areas)) AREAS[k] = {...A, name: k};
+  Object.assign(BOUNDS, L.bounds);
+  DOORS.length = 0; L.doors.forEach((d, i) => DOORS.push({...d, id: i}));
+  RUNS.length = 0; RUNS.push(...L.runs);
+  CRATE_SPOTS.length = 0; for (const c of L.crates) CRATE_SPOTS.push({...c});
+  RACKS.length = 0; for (const r of L.racks) RACKS.push({...r, y: r.y || 0, ux: Math.sin(r.yaw), uz: Math.cos(r.yaw)});
+  STALLS.length = 0; for (const s of L.stalls) STALLS.push({...s, y: s.y || 0});
+  for (const s of STALLS) if (!DRINKS[s.id].primary) { DRINKS[s.id].x = s.x; DRINKS[s.id].z = s.z; DRINKS[s.id].yaw = s.yaw; DRINKS[s.id].area = s.area; DRINKS[s.id].primary = 1; }
+  for (const k of DRINKIDS) DRINKS[k].primary = 0;
+  Object.assign(KILN, {x: L.kiln.x, z: L.kiln.z, area: L.kiln.area});
+  CAMO.x = L.cam[0]; CAMO.z = L.cam[1];
+  FLOORS.length = 0; RAMPS.length = 0; SLABS.length = 0;
+  if (L.hotel) { FLOORS.push(L.hotel.floor); RAMPS.push(L.hotel.ramp); SLABS.push(L.hotel.floor, L.hotel.roof); }
+  if (L.godown) SLABS.push(L.godown.roof);
+  navAlloc();
+}
+
+/* ───────── building the parts every layout has: the hotel inside, the godown inside, the shops (racks, stalls, kiln, crate) ───────── */
+// geometry added inside fn is raised by y, and colliders made inside fn start at y
+function lifted(y, fn) {
+  const a = WL.length, b = PL.length, c = GLOW.length, old = LIFT; LIFT = y;
+  try { fn(); } finally { LIFT = old; }
+  if (y) for (const [L, n] of [[WL, a], [PL, b], [GLOW, c]]) for (let i = n; i < L.length; i++) L[i].translate(0, y, 0);
+}
+// a slab with a rectangular hole: up to four boxes
+function slabWithHoles(L, F, t, col) {
+  const parts = [[F.x0, F.x1, F.z0, F.z1]];
+  for (const h of F.holes || []) {
+    const out = [];
+    for (const [x0, x1, z0, z1] of parts) {
+      if (h.x1 <= x0 || h.x0 >= x1 || h.z1 <= z0 || h.z0 >= z1) { out.push([x0, x1, z0, z1]); continue; }
+      if (h.z0 > z0) out.push([x0, x1, z0, h.z0]); if (h.z1 < z1) out.push([x0, x1, h.z1, z1]);
+      const za = Math.max(z0, h.z0), zb = Math.min(z1, h.z1);
+      if (h.x0 > x0) out.push([x0, h.x0, za, zb]); if (h.x1 < x1) out.push([h.x1, x1, za, zb]);
+    }
+    parts.length = 0; parts.push(...out);
+  }
+  for (const [x0, x1, z0, z1] of parts) if (x1 - x0 > .05 && z1 - z0 > .05) L.push(tint(RB(x1 - x0, t, z1 - z0, Math.min(.12, t / 2 - .01)), col, (x0 + x1) / 2, F.y - t / 2, (z0 + z1) / 2));
+}
+function buildHotelInside(H, M) {
+  const P = layPal(M), wallC = STYLE.hotel.c, trim = STYLE.hotel.c2;
+  // the upper floor, seen from below as a dark ceiling with beams
+  slabWithHoles(PL, H.floor, .34, P.floorUp);
+  const F = H.floor;
+  for (let x = F.x0 + 1.6; x < F.x1; x += 2.6) P_(RB(.24, .28, F.z1 - F.z0, .08), P.beam, x, F.y - .48, (F.z0 + F.z1) / 2);
+  // the stairs: round clay steps between two stringers, and a rail
+  const R = H.ramp, n = 12, len = R.x1 - R.x0, w = R.z1 - R.z0;
+  for (let i = 0; i < n; i++) {
+    const u = (i + .5) / n, x = R.dir < 0 ? R.x1 - u * len : R.x0 + u * len, y = R.y0 + (R.y1 - R.y0) * u;
+    P_(RB(len / n + .04, .26, w - .3, .1), i % 2 ? P.step : lerpC(P.step, 0xffffff, .12), x, y - .1, (R.z0 + R.z1) / 2);
+    P_(RB(len / n + .04, Math.max(.2, y), .22, .06), P.beam, x, Math.max(.1, y / 2) - .05, R.z0 + .12);
+  }
+  const ang = Math.atan2(R.y1 - R.y0, len), rl = Math.hypot(len, R.y1 - R.y0);
+  P_(CAP(.07, rl, 8), P.rail, (R.x0 + R.x1) / 2, (R.y0 + R.y1) / 2 + 1, R.z0 + .05, 1, 1, 1, 0, 0, Math.PI / 2 + (R.dir < 0 ? ang : -ang));
+  for (let i = 0; i <= 4; i++) { const u = i / 4, x = R.dir < 0 ? R.x1 - u * len : R.x0 + u * len, y = R.y0 + (R.y1 - R.y0) * u; P_(CAP(.05, 1, 6), P.rail, x, y + .5, R.z0 + .05); }
+  // inside walls and their colliders
+  for (const w0 of H.inner) {
+    const o = addCol({x1: w0.x1, z1: w0.z1, x2: w0.x2, z2: w0.z2, r: .16, h: w0.h, y0: w0.y0});
+    if (w0.kind === 'stairside') slab(PL, w0.x1, w0.z1, w0.x2, w0.z2, 0, UPY, .26, wallC, .1);
+    else if (w0.kind === 'under') slab(PL, w0.x1, w0.z1, w0.x2, w0.z2, 0, UPY - .1, .26, wallC, .1);
+    else if (w0.kind === 'rail') { for (let k = 0; k <= 3; k++) { const u = k / 3; P_(CAP(.05, 1, 6), P.rail, mix(w0.x1, w0.x2, u), UPY + .5, mix(w0.z1, w0.z2, u)); } slab(PL, w0.x1, w0.z1, w0.x2, w0.z2, UPY + .9, UPY + 1.02, .1, P.rail, .05); }
+    else if (w0.kind === 'wall2') { slab(PL, w0.x1, w0.z1, w0.x2, w0.z2, UPY, UPY * 2, .26, lerpC(wallC, 0xffffff, .1), .1); slab(PL, w0.x1, w0.z1, w0.x2, w0.z2, UPY, UPY + .5, .3, trim, .08); }
+    if (w0.kind === 'stairside') { slab(PL, w0.x1, w0.z1, w0.x2, w0.z2, UPY + .9, UPY + 1.02, .1, P.rail, .05); for (let k = 0; k <= 5; k++) { const u = k / 5; P_(CAP(.05, 1, 6), P.rail, mix(w0.x1, w0.x2, u), UPY + .5, mix(w0.z1, w0.z2, u)); } }
+  }
+  // ceiling lamps on both floors, so the rooms are not black
+  for (const [lx, lz, ly] of [[F.x0 + 6, F.z0 + 3.5, UPY - .55], [F.x1 - 3.5, F.z0 + 7, UPY - .55], [F.x0 + 3.5, F.z0 + 3, UPY * 2 - .55], [F.x1 - 3.5, F.z0 + 3.5, UPY * 2 - .55]]) {
+    P_(CAP(.02, .4, 4), P.rail, lx, ly + .35, lz); GL(S(.16, 10, 8), P.light, lx, ly, lz); P_(new THREE.SphereGeometry(.3, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), P.beam, lx, ly + .08, lz, 1, .5, 1);
+    LAMPS.push({x: lx, y: ly - .2, z: lz, c: P.lampC});
+  }
+  // the reception counter downstairs (cover)
+  const [cx1, cz1, cx2, cz2] = H.counter; slab(PL, cx1, cz1, cx2, cz2, 0, 1.15, .9, P.wood, .28); slab(PL, cx1, cz1, cx2, cz2, 1.12, 1.24, 1.05, P.trim, .06); capS(cx1, cz1, cx2, cz2, .5, 1.2);
+  // a few broken bits upstairs: an old bed and a cupboard, both cover
+  lifted(UPY, () => {
+    P_(RB(2.1, .5, 1.3, .2), P.wood, F.x0 + 1.4, .45, F.z0 + 4.6); P_(RB(2, .2, 1.2, .1), 0xd8c8b0, F.x0 + 1.4, .78, F.z0 + 4.6); capS(F.x0 + .5, F.z0 + 4.6, F.x0 + 2.3, F.z0 + 4.6, .62, .9);
+    P_(RB(1.2, 2.1, .6, .16), P.wood, F.x1 - 4.2, 1.05, F.z0 + .42); capS(F.x1 - 4.7, F.z0 + .45, F.x1 - 3.7, F.z0 + .45, .35, 2.1);
+  });
+  // the roof: a flat clay top with a low rim and a water tank
+  const T = H.roof; P_(RB(T.x1 - T.x0, .32, T.z1 - T.z0, .14), P.roof, (T.x0 + T.x1) / 2, T.y + .16, (T.z0 + T.z1) / 2);
+  for (const [a, b, c, d] of [[T.x0, T.z0, T.x1, T.z0], [T.x0, T.z1, T.x1, T.z1], [T.x0, T.z0, T.x0, T.z1], [T.x1, T.z0, T.x1, T.z1]]) slab(PL, a, b, c, d, T.y + .2, T.y + .7, .3, trim, .12);
+  P_(new THREE.CylinderGeometry(1, 1, 1.5, 16), P.tank, T.x1 - 3, T.y + 1.1, T.z0 + 3); P_(S(1, 14, 8), P.tank, T.x1 - 3, T.y + 1.85, T.z0 + 3, 1, .3, 1);
+  const sign = labelSprite(P.hotelName, '#ffd890'); sign.position.set(T.x1 + .6, T.y - .9, (T.z0 + T.z1) / 2 + 2); sign.scale.set(3.2, 1.6, 1); WGROUP.add(sign);
+}
+function buildGodownInside(Gd, M) {
+  const P = layPal(M), T = Gd.roof;
+  P_(RB(T.x1 - T.x0, .3, T.z1 - T.z0, .14), P.roofB, (T.x0 + T.x1) / 2, T.y + .15, (T.z0 + T.z1) / 2);
+  for (let x = T.x0 + 2; x < T.x1; x += 3) P_(CAP(.12, T.z1 - T.z0 - .6, 8), P.beam, x, T.y - .25, (T.z0 + T.z1) / 2, 1, 1, 1, Math.PI / 2);
+  for (const [x, z, s] of Gd.crates) { M.props.crate(x, z, s); capC(x, z, s * .62, s); }
+  // a skylight glow so the hall is not black
+  GL(RB(2.6, .08, 1.6, .04), P.light, (T.x0 + T.x1) / 2, T.y - .05, (T.z0 + T.z1) / 2);
+  LAMPS.push({x: (T.x0 + T.x1) / 2, y: T.y - .6, z: (T.z0 + T.z1) / 2, c: P.lampC});
+}
+// the drink stalls, the gun racks, the crate spots and the kiln: rebuilt for every map
+function buildFixtures() {
+  const L = [];
+  for (const D0 of STALLS) {
+    const D = {...DRINKS[D0.id], ...D0}, c = Math.cos(D.yaw), s = Math.sin(D.yaw), y0 = D.y || 0;
+    const at = (x, z) => [D.x + x * c + z * s, D.z - x * s + z * c];
+    const [ax, az] = at(0, 0);
+    L.push(tint(RB(1.6, 1, .9, .25), 0x5a3a2a, ax, y0 + .5, az, 1, 1, 1, 0, D.yaw), tint(RB(1.7, .12, 1, .06), 0xd8c8a0, ax, y0 + 1.05, az, 1, 1, 1, 0, D.yaw));
+    for (const x of [-.7, .7]) { const [px, pz] = at(x, -.35); L.push(tint(CAP(.05, 1.5, 6), 0x3a2a20, px, y0 + 1.8, pz)); }
+    const [rx, rz] = at(0, -.35); L.push(tint(new THREE.CylinderGeometry(1.1, 1.1, 1.7, 16, 1, false, 0, Math.PI), D.col, rx, y0 + 2.6, rz, 1, .25, .6, Math.PI / 2, D.yaw + Math.PI / 2, 0));
+    for (let i = 0; i < 3; i++) { const [gx, gz] = at(-.4 + i * .4, .1); L.push(tint(new THREE.CylinderGeometry(.09, .07, .26, 12), D.col, gx, y0 + 1.24, gz), tint(S(.09, 8, 6), 0xffffff, gx, y0 + 1.38, gz, 1, .3, 1)); }
+    const [kx, kz] = at(.5, -.2); if (D0.id === 'chai') L.push(tint(S(.22, 14, 10), 0x9aa0a8, kx, y0 + 1.32, kz, 1, .8, 1), tint(CAP(.03, .2, 6), 0x9aa0a8, kx - .25, y0 + 1.38, kz, 1, 1, 1, 0, 0, 1));
+    addCol({x1: ax, z1: az, x2: ax, z2: az, r: .85, h: 1.2, y0});
+    const sg = labelSprite(D.name, D.css, D.cost + ''); const [sx, sz] = at(0, .2); sg.position.set(sx, y0 + 2.25, sz); sg.scale.set(2.2, 1.1, 1); WGROUP.add(sg); D0.sign = sg;
+  }
+  for (const R of RACKS) {
+    const G0 = GUNS[R.gun], y0 = R.y || 0;
+    L.push(tint(RB(1.6, .9, .08, .06), 0x3a2a20, R.x, y0 + 1.7, R.z, 1, 1, 1, 0, R.yaw));
+    const gm = new THREE.Mesh(GUNGEO[R.gun], CLAYV); gm.position.set(R.x + Math.sin(R.yaw) * .1, y0 + 1.7, R.z + Math.cos(R.yaw) * .1); gm.rotation.set(0, R.yaw + Math.PI / 2, 0); gm.scale.setScalar(1.5); WGROUP.add(gm);
+    const sg = labelSprite(G0.name, '#ffd34a', G0.cost + ''); sg.position.set(R.x + Math.sin(R.yaw) * .3, y0 + 2.5, R.z + Math.cos(R.yaw) * .3); sg.scale.set(1.9, .95, 1); WGROUP.add(sg); R.sign = sg;
+  }
+  const m = new THREE.Mesh(merge(L), CLAYP); m.castShadow = m.receiveShadow = true; WGROUP.add(m);
+  // the crate spots and the kiln
+  CRATE.cols = CRATE_SPOTS.map(sp => capS(sp.x - .8, sp.z, sp.x + .8, sp.z, .55, 1, {on: false}));
+  for (const mk of CRATE.marks || []) { scene.remove(mk); mk.geometry.dispose(); }
+  CRATE.marks = CRATE_SPOTS.map(sp => { const mk = new THREE.Mesh(new THREE.RingGeometry(.6, .75, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: 0xb080ff, transparent: true, opacity: .5, depthWrite: false})); mk.position.set(sp.x, .03, sp.z); scene.add(mk); return mk; });
+  KILN.g.position.set(KILN.x, 0, KILN.z); if (KILN.sign) KILN.sign.position.set(KILN.x, 2.9, KILN.z - .4);
+  capC(KILN.x, KILN.z, .95, 2.2);
+}
+
+/* ───────── the colours a look gives the new parts (street, cars, buildings) ───────── */
+const LAYPAL = {
+  junction: {road: 0x34343a, line: 0xd8c060, walk: 0x8a8478, tile: [0xb8a888, 0x8a7a64], plaza: [0xb89a7a, 0x9a7a60], garage: 0x6a6660, cars: [0x9a3a2a, 0x3a5a7a, 0xd0a040, 0x5a6a4a, 0xd8d4c8, 0x7a3a5a], bld: [0x8a6a5a, 0xa4553c, 0xc8b896, 0x6a7a8a, 0x5a6a5a], trim: 0xe6d6b4, win: 0xffd890, deco: 'dust',
+    floorUp: 0x5a4030, beam: 0x4a3426, step: 0x8a6a4a, rail: 0x3a3030, wood: 0x7a4a32, roof: 0x4a3a34, roofB: 0x5a4a40, tank: 0x7a8a90, light: 0xffe0a0, lampC: 0xffb060, water: 0x4a90b0, hotelName: 'HOTEL'},
+  bazaar: {road: 0x24242e, line: 0x5ad0ff, walk: 0x5a5a6a, tile: [0x6a5a7a, 0x4a4a5a], plaza: [0x7a5a8a, 0x4a5a7a], garage: 0x3a3a44, cars: [0xff5ad0, 0x5ad0ff, 0xffd34a, 0x7aff9a, 0xf0f0f0, 0xff7a3a], bld: [0xb8606a, 0x4fa09a, 0x7a5ac0, 0x4a5a7a, 0xd0a040], trim: 0xf0e0c0, win: 0x9af0ff, deco: 'neon',
+    floorUp: 0x3a3048, beam: 0x2a2a36, step: 0x6a5a7a, rail: 0xff5ad0, wood: 0x5a4a6a, roof: 0x2a2a36, roofB: 0x3a3a48, tank: 0x5ad0ff, light: 0xff9af0, lampC: 0xff5ad0, water: 0x5ad0ff, hotelName: 'NEON INN'},
+  temple: {road: 0x5a5a48, line: 0x8a9a48, walk: 0x6e6e5c, tile: [0x8a8a70, 0x6a6a58], plaza: [0x7a7a62, 0x5a6a48], garage: 0x5a5a4a, cars: [0x8a5a3a, 0x5a6a4a, 0x9a8a4a, 0x6a4a3a, 0x7a7a6a, 0x4a6a5a], bld: [0x8a8a70, 0x6e6e5c, 0x9a9070, 0x7a6a50, 0x6a7a5a], trim: 0x5a6a44, win: 0xffc070, deco: 'moss',
+    floorUp: 0x5a4a30, beam: 0x4a3a24, step: 0x8a8a70, rail: 0x5a4a30, wood: 0x6a5030, roof: 0x4a5a38, roofB: 0x5a6a44, tank: 0x6a7a5a, light: 0xffd080, lampC: 0xff9a40, water: 0x4a8a6a, hotelName: 'JUNGLE INN'},
+  forge: {road: 0x262020, line: 0xff6a20, walk: 0x3a3030, tile: [0x4a3a36, 0x2e2626], plaza: [0x3a2e2e, 0x4a3a36], garage: 0x2e2828, cars: [0x3a3030, 0x5a3a2a, 0x4a4a52, 0x6a2a20, 0x2a2a2e, 0x5a4a3a], bld: [0x3a3030, 0x4a3a36, 0x2e2626, 0x5a3a2a, 0x3a2e2e], trim: 0x6a3a28, win: 0xff8a30, deco: 'ember',
+    floorUp: 0x2e2626, beam: 0x1e1a1a, step: 0x4a3a36, rail: 0xb85a2a, wood: 0x4a3028, roof: 0x2a2222, roofB: 0x3a3030, tank: 0x5a4a4a, light: 0xff8a40, lampC: 0xff6a2a, water: 0xff5a1a, hotelName: 'ASH HOTEL'},
+  frost: {road: 0xc8d8e4, line: 0x7aa0c0, walk: 0xe8f2fa, tile: [0xdce8f0, 0xc0d4e2], plaza: [0xe4eef6, 0xc8dceb], garage: 0xb8c8d4, cars: [0x3a5a8a, 0xb04a3a, 0x8a6a50, 0x5a6a7a, 0xd8a040, 0x4a7a6a], bld: [0x7a5a4a, 0xa8d0e8, 0x5a6a7a, 0x8a7a9a, 0x6a8a9a], trim: 0xf4fbff, win: 0xa8dcff, deco: 'snow',
+    floorUp: 0x6a5040, beam: 0x5a4030, step: 0x9a7a5a, rail: 0x4a5a6a, wood: 0x8a6a50, roof: 0xf4fbff, roofB: 0xe8f2fa, tank: 0xa8c0d0, light: 0xd8f0ff, lampC: 0xa8dcff, water: 0xbfe8ff, hotelName: 'SNOW LODGE'},
+};
+const layPal = M => LAYPAL[M.theme || M.id] || LAYPAL.junction;
+// wall styles for the new walls, made from the look's own styles
+function layStyles(M) {
+  const st = M.style;
+  st.hotel = {...st.plaster, h: UPY * 2, t: .5};
+  st.hotelUp = {...st.hotel, h: UPY};
+  st.godown = {...st.shed, h: 4.6, t: .55};
+  st.quarter = {...st.brick};
+  st.facade = st.brick.k === 'shop' ? {...st.shed} : {...st.brick, h: Math.max(3.6, st.brick.h)};
+}
+
+/* ───────── cars, show-only buildings, street bits ───────── */
+function car(x, z, rot, i, M) {
+  const P = layPal(M), col = P.cars[i % P.cars.length], c = Math.cos(rot), s = Math.sin(rot), at = (u, v) => [x + u * c + v * s, z - u * s + v * c];
+  const dark = lerpC(col, 0x000000, .35), glass = P.deco === 'ember' ? 0x2a1a14 : 0x2a3a4a;
+  P_(RB(4.2, .9, 1.9, .42), col, x, .72, z, 1, 1, 1, 0, rot);
+  P_(RB(2.3, .78, 1.7, .36), lerpC(col, 0xffffff, .08), ...xyz(at(-.2, 0), 1.45), 1, 1, 1, 0, rot);
+  P_(RB(2.1, .5, 1.74, .2), glass, ...xyz(at(-.2, 0), 1.5), 1, 1, 1, 0, rot);
+  for (const u of [-1.35, 1.35]) for (const v of [-.92, .92]) { const [wx, wz] = at(u, v); P_(new THREE.TorusGeometry(.34, .14, 8, 14), 0x1a1a1e, wx, .36, wz, 1, 1, 1, 0, -rot); }
+  P_(RB(4.3, .22, 2, .1), dark, x, .32, z, 1, 1, 1, 0, rot);
+  for (const v of [-.6, .6]) { const [lx, lz] = at(2.1, v); GL(S(.12, 8, 6), i % 3 ? 0x6a6a5a : 0xffe0a0, lx, .82, lz); }
+  // the look adds its own touch: snow on top, moss, glowing scorch marks, neon underglow
+  if (P.deco === 'snow') { P_(RB(2.2, .2, 1.6, .1), 0xf4fbff, ...xyz(at(-.2, 0), 1.92), 1, 1, 1, 0, rot); P_(RB(1.4, .14, 1.6, .07), 0xf4fbff, ...xyz(at(1.4, 0), 1.24), 1, 1, 1, 0, rot); }
+  else if (P.deco === 'moss') { for (let k = 0; k < 4; k++) { const [mx, mz] = at(-1.6 + k * 1.1, (k % 2 ? .5 : -.4)); P_(S(.38 + (k % 2) * .12, 10, 8), k % 2 ? 0x4a8a3a : 0x3a7a30, mx, 1.3 + (k === 1 ? .5 : 0), mz, 1.2, .55, 1); } }
+  else if (P.deco === 'ember') { const [ex, ez] = at(.9, .96); GL(RB(.7, .05, .03, .02), 0xff6a20, ex, .9, ez, 1, 1, 1, 0, rot, .4); }
+  else if (P.deco === 'neon') GL(RB(3.6, .05, 1.5, .04), col, x, .2, z, 1, 1, 1, 0, rot);
+  capS(...at(-1.6, 0), ...at(1.6, 0), 1.02, 1.5);
+}
+const xyz = ([a, b], y) => [a, y, b];
+// a show-only building: a soft round block with rows of windows, balconies, an awning and roof clutter. (fx, fz) is the way its front faces
+function showBuilding(cx, cz, w, d, h, col, fx, fz, P, seed) {
+  const yaw = Math.atan2(fx, fz), c = Math.cos(yaw), s = Math.sin(yaw), at = (u, v) => [cx + u * c + v * s, cz - u * s + v * c];
+  const W = fz ? w : d, D = fz ? d : w; // width along the front, depth behind it
+  P_(RB(W, h, D, .55), col, cx, h / 2, cz, 1, 1, 1, 0, yaw);
+  P_(RB(W + .1, .9, D + .1, .3), lerpC(col, 0x000000, .25), cx, .45, cz, 1, 1, 1, 0, yaw);
+  P_(RB(W + .3, .35, D + .3, .16), P.trim, cx, h + .1, cz, 1, 1, 1, 0, yaw);
+  const front = D / 2 + .02, cols = Math.max(2, Math.round(W / 3));
+  for (let fy = 4.4; fy < h - 1.2; fy += 2.8) {
+    for (let k = 0; k < cols; k++) {
+      const u = -W / 2 + (k + .5) * W / cols, lit = hash2(u * 3 + seed, fy + seed) > .7, [wx, wz] = at(u, front);
+      (lit ? GL : P_)(RB(1.2, 1.4, .12, .06), lit ? P.win : 0x1a1a24, wx, fy, wz, 1, 1, 1, 0, yaw);
+      const [sx, sz] = at(u, front + .08); P_(RB(1.5, .16, .24, .07), P.trim, sx, fy - .8, sz, 1, 1, 1, 0, yaw);
+      if (hash2(u + seed, fy * 2) > .78) { const [bx, bz] = at(u, front + .5); P_(RB(1.9, .18, 1, .08), lerpC(col, 0xffffff, .25), bx, fy - .95, bz, 1, 1, 1, 0, yaw); for (const e of [-.85, .85]) { const [rx, rz] = at(u + e, front + .95); P_(CAP(.04, .7, 6), P.rail, rx, fy - .5, rz); } }
+    }
+  }
+  // a striped awning over the ground floor and a shop light
+  const aw = P.cars[seed % P.cars.length], [ax, az] = at(0, front + .7);
+  P_(new THREE.CylinderGeometry(.75, .75, W * .7, 14, 1, false, 0, Math.PI / 2), aw, ax, 3.1, az, 1, 1, 1, 0, yaw, Math.PI / 2);
+  GL(RB(W * .5, .5, .08, .04), P.deco === 'neon' ? aw : P.win, ...xyz(at(0, front + .06), 3.8), 1, 1, 1, 0, yaw);
+  // roof: a water tank, an AC box and an aerial
+  const [tx, tz] = at(-W / 4, 0); P_(new THREE.CylinderGeometry(.8, .8, 1.3, 14), P.tank, tx, h + .9, tz); P_(S(.8, 12, 8), P.tank, tx, h + 1.55, tz, 1, .3, 1);
+  const [ux, uz] = at(W / 4, -D / 6); P_(RB(1.4, .8, 1, .25), 0x8a8a92, ux, h + .65, uz, 1, 1, 1, 0, yaw); P_(new THREE.CylinderGeometry(.3, .3, .06, 12), 0x4a4a52, ux, h + 1.08, uz);
+  const [nx, nz] = at(W / 3, D / 4); P_(CAP(.04, 2.2, 6), 0x3a3a42, nx, h + 1.2, nz);
+  if (P.deco === 'snow') P_(RB(W, .4, D, .2), 0xf4fbff, cx, h + .4, cz, 1, 1, 1, 0, yaw);
+  if (P.deco === 'moss') for (let k = 0; k < 4; k++) { const [mx, mz] = at(-W / 2 + (k + .5) * W / 4, (k % 2 - .5) * D * .5); P_(S(.9 + hash2(mx, k) * .5, 10, 8), k % 2 ? 0x3a7a30 : 0x4a8a3a, mx, h + .25, mz, 1.3, .6, 1); for (let v = 0; v < 3; v++) P_(S(.32, 8, 6), 0x3a7a30, ...xyz(at(-W / 2 + (k + .5) * W / 4, front + .1), h - .6 - v * .7), 1, 1.4, .6); }
+  if (P.deco === 'ember') { const [ex, ez] = at(W * .2, front + .03); GL(RB(.12, h * .5, .05, .03), 0xff6a20, ex, h * .45, ez, 1, 1, 1, 0, yaw, .2); }
+}
+// a block of show-only buildings behind a facade (the facade wall is part of the wall runs)
+function showBlock(B, M) {
+  const P = layPal(M), w = B.x1 - B.x0, d = B.z1 - B.z0, n = Math.max(2, Math.round(w / 8)), fz = B.face === 's' ? 1 : -1;
+  for (let i = 0; i < n; i++) {
+    const x0 = B.x0 + i * w / n, cx = x0 + w / n / 2, hgt = 8 + hash2(cx, B.z0) * 7, col = P.bld[(i + Math.round(B.x0) + 7) % P.bld.length];
+    const cz = (fz > 0 ? B.z1 - .6 : B.z0 + .6) - fz * (d - 1.2) / 2;
+    showBuilding(cx, cz, w / n - .3, d - 1.2, hgt, col, 0, fz, P, i + Math.round(B.x0) + 7);
+  }
+}
+// small things for the streets
+function streetProp(x, z, k, i, M) {
+  const P = layPal(M);
+  if (k === 'bin') { P_(new THREE.CylinderGeometry(.42, .36, 1, 14), P.cars[(i + 2) % P.cars.length], x, .5, z); P_(S(.44, 12, 8), lerpC(P.cars[(i + 2) % P.cars.length], 0x000000, .3), x, 1.02, z, 1, .3, 1); capC(x, z, .45, 1.1); }
+  else if (k === 'tyres') { for (let j = 0; j < 3; j++) P_(new THREE.TorusGeometry(.42, .17, 8, 16), 0x1a1a1e, x, .17 + j * .34, z, 1, 1, 1, Math.PI / 2); capC(x, z, .6, 1); }
+  else if (k === 'bench') { P_(RB(2.4, .14, .6, .06), P.wood, x, .5, z); P_(RB(2.4, .5, .1, .05), lerpC(P.wood, 0x000000, .15), x, .85, z - .3); capS(x - 1.1, z, x + 1.1, z, .35, .9); }
+  else if (k === 'tree') { pillar(PL, x, z, 2.4, .26, 0x4a3426); P_(new THREE.CylinderGeometry(1, 1.1, .6, 14), P.tile[1], x, .3, z); for (let j = 0; j < 3; j++) P_(S(1.1 - j * .2, 12, 8), P.deco === 'snow' ? [0xe8f2fa, 0x4a6a5a, 0xf4fbff][j] : P.deco === 'ember' ? [0x3a2a24, 0x2a2020, 0x4a3028][j] : [0x3a7a30, 0x4a8a3a, 0x2f6a2a][j], x + (j - 1) * .4, 2.8 + j * .45, z + (j % 2) * .3); capC(x, z, 1.05, 1.6); }
+  else if (k === 'stop') { for (const s of [-1.2, 1.2]) P_(CAP(.06, 2.4, 6), 0x3a3a42, x + s, 1.2, z); P_(RB(3, .14, 1.4, .07), P.trim, x, 2.45, z); P_(RB(2.6, .9, .08, .04), P.win, x, 1.5, z + .6); capS(x - 1.2, z + .6, x + 1.2, z + .6, .2, 2.4); }
+}
+function fountain(x, z, M) {
+  const P = layPal(M);
+  P_(new THREE.CylinderGeometry(2.3, 2.5, .7, 24), P.plaza[1], x, .35, z); P_(new THREE.TorusGeometry(2.3, .18, 8, 28), P.trim, x, .72, z, 1, 1, 1, Math.PI / 2);
+  (P.deco === 'snow' ? P_ : GL)(new THREE.CylinderGeometry(2.1, 2.1, .1, 24), P.water, x, .62, z);
+  P_(new THREE.CylinderGeometry(.35, .5, 1.6, 12), P.plaza[0], x, 1.2, z); P_(S(.8, 14, 10), P.plaza[0], x, 2.1, z, 1, .45, 1);
+  if (P.deco === 'snow') for (let k = 0; k < 6; k++) P_(new THREE.ConeGeometry(.08, .45, 6), 0xc8ecff, x + Math.cos(k) * .75, 1.85, z + Math.sin(k) * .75, 1, 1, 1, Math.PI);
+  else if (P.deco === 'moss') P_(S(.7, 10, 8), 0x3a7a30, x + .4, 2.3, z, 1, .6, 1);
+  else GL(S(.25, 10, 8), P.water, x, 2.5, z, 1, 1.6, 1);
+  capC(x, z, 2.45, .9);
+}
+
+/* ───────── the two layouts' own parts ───────── */
+function buildQuarter(M) {
+  const L = LAY, P = layPal(M);
+  buildHotelInside(L.hotel, M); buildGodownInside(L.godown, M);
+  L.qcars.forEach(([x, z, r], i) => car(x, z, r, i, M));
+  L.qprops.forEach(([x, z, k], i) => streetProp(x, z, k, i, M));
+  L.qlamps.forEach(([x, z], i) => lamp(x, z, M, i + 20));
+  // a few show-only houses beyond the quarter walls
+  [[-46, 4, 8, 10, 9, 1, 0], [-47, 16, 10, 9, 7, 1, 0], [-46, 28, 8, 10, 11, 1, 0], [-31, -12, 10, 8, 8, 0, 1]].forEach(([x, z, w, d, h, fx, fz], i) => showBuilding(x, z, fz ? w : d, fz ? d : w, h, P.bld[(i * 2 + 1) % P.bld.length], fx, fz, P, i * 3));
+}
+function buildCity(M) {
+  const L = LAY;
+  buildHotelInside(L.hotel, M); buildGodownInside(L.godown, M);
+  for (const B of L.blocks) showBlock(B, M);
+  L.cars.forEach(([x, z, r], i) => car(x, z, r, i, M));
+  L.props.forEach(([x, z, k], i) => streetProp(x, z, k, i, M));
+  L.lamps.forEach(([x, z], i) => lamp(x, z, M, i));
+  fountain(L.fountain[0], L.fountain[1], M);
+  // garage: an oil drum row and a broken roof frame
+  for (const [x, z] of [[-22.6, 33], [-21.6, 33.2], [9, 20.2]]) { M.props.barrel(x, z, 1); capC(x, z, .5, 1.2); }
+  for (let x = -22; x <= 8; x += 6) pillar(PL, x, 33.4, 4.4, .2, 0x5a5a62, 0x5a5a62);
+  P_(RB(32, .2, 1, .08), 0x5a5a62, -7, 4.5, 33.4);
+  for (const R of RING) M.props.far(R[0], R[1], R[2]);
+  if (M.props.landmark) M.props.landmark();
+}
+// the ground of the new parts, painted with the look's colours
+function layGround(M, x, z, a, n, c) {
+  const P = layPal(M), L = LAY;
+  if (L.id === 'station') {
+    if (a !== 'Q') return false;
+    const inH = x < -26 && z < 6, inG = x < -24 && z > 20;
+    if (inH) c.set(((Math.floor(x / 1.5) + Math.floor(z / 1.5)) & 1) ? P.tile[0] : P.tile[1]).multiplyScalar(.85 + n * .2);
+    else if (inG) c.set(P.garage).multiplyScalar(.8 + n * .3);
+    else { c.set(P.road).multiplyScalar(.85 + n * .3); if (x > -19.8) c.set(P.walk).multiplyScalar(.9); }
+    if (P.deco === 'snow' && !inH && !inG) c.lerp(new THREE.Color(0xf4fbff), .55 + n * .2);
+    if (P.deco === 'moss' && !inH) c.lerp(new THREE.Color(0x3a6a30), n * .5);
+    return true;
+  }
+  if (a === 'M') { c.set(P.road).multiplyScalar(.85 + n * .25); if (z < 12.2 || z > 17.8) c.set(P.walk).multiplyScalar(.9 + n * .15); else if (Math.abs(z - 15) < .12 && ((x / 3 | 0) & 1)) c.set(P.line); }
+  else if (a === 'Z') { c.set(((Math.floor(x / 2) + Math.floor(z / 2)) & 1) ? P.plaza[0] : P.plaza[1]).multiplyScalar(.85 + n * .25); }
+  else if (a === 'O') { if (x < -26 && z < 6) c.set(((Math.floor(x / 1.5) + Math.floor(z / 1.5)) & 1) ? P.tile[0] : P.tile[1]).multiplyScalar(.85 + n * .2); else c.set(P.walk).multiplyScalar(.75 + n * .3); }
+  else if (a === 'G') c.set(P.garage).multiplyScalar(.75 + n * .3);
+  else if (a === 'R') { c.set(P.garage).multiplyScalar(.85 + n * .25); if (Math.abs(((x + 24) % 4) - 2) < .08 && z > 21 && z < 26) c.set(P.line).multiplyScalar(.8); }
+  else c.set(P.road).multiplyScalar(.5 + n * .2);
+  if (P.deco === 'snow' && a !== 'G' && !(a === 'O' && x < -26 && z < 6)) c.lerp(new THREE.Color(0xf4fbff), .5 + n * .25);
+  if (P.deco === 'moss') c.lerp(new THREE.Color(0x3a6a30), n * .55);
+  if (P.deco === 'ember' && n > .62) c.lerp(new THREE.Color(0x6a2a14), (n - .62) * 2);
+  return true;
+}
+
+/* ───────── every look also comes as a city map; the station maps get their Old Quarter's name ───────── */
+const CITYNAME = {
+  junction: ['Ghost Town', 'Abandoned city', 'An abandoned town at dusk: main street, the old hotel, a fountain plaza, the godown and a garage. Wrecked cars for cover.'],
+  bazaar: ['Neon Downtown', 'City, neon', 'Downtown under dead neon signs: main street, the Neon Inn, the plaza, the godown and the garage.'],
+  temple: ['Jungle City', 'City, jungle', 'A city the jungle took back: mossy cars, the Jungle Inn, a stone plaza and mud on the street.'],
+  forge: ['Ash City', 'City, lava', 'A burnt city on a volcano: scorched cars, the Ash Hotel, lava pools in the plaza and the garage.'],
+  frost: ['Frozen City', 'City, ice', 'A city buried in snow: the Snow Lodge, a frozen plaza that is slippery, the godown and the garage.'],
+};
+const CITYAREAS = {
+  junction: {M: 'Main Street', O: 'Old Hotel', Z: 'Fountain Plaza', G: 'Old Godown', R: 'Garage'},
+  bazaar: {M: 'Neon Street', O: 'Neon Inn', Z: 'Neon Plaza', G: 'Market Godown', R: 'Taxi Garage'},
+  temple: {M: 'Vine Street', O: 'Jungle Inn', Z: 'Stone Plaza', G: 'Old Godown', R: 'Rusty Garage'},
+  forge: {M: 'Ash Street', O: 'Ash Hotel', Z: 'Lava Plaza', G: 'Coal Godown', R: 'Burnt Garage'},
+  frost: {M: 'Snow Street', O: 'Snow Lodge', Z: 'Ice Plaza', G: 'Ice Godown', R: 'Plough Garage'},
+};
+{
+  const slip = (x, z) => areaAt(x, z) === LAY.slipArea;
+  for (const M of [...MAPLIST]) {
+    M.theme = M.id; M.layout = 'station'; M.areas.Q = 'Old Quarter'; if (M.slip) M.slip = slip;
+    M.blurb += ' Through the ' + M.areas.H + ': the Old Quarter, with a hotel you can go upstairs in and a godown.'; if (M.kind === 'City') M.kind = 'Night market';
+    const [name, kind, blurb] = CITYNAME[M.id], P = LAYPAL[M.id];
+    addMap({...M, id: M.id + '-city', theme: M.id, layout: 'city', name, kind, blurb, areas: CITYAREAS[M.id], swatch: ['#' + P.cars[0].toString(16).padStart(6, '0'), '#' + P.bld[1].toString(16).padStart(6, '0'), '#' + P.road.toString(16).padStart(6, '0')]});
+  }
+}
+
+// pick up the map they used last time
+const MAPKEY = 'dj-map-v1';
+let savedMap = 'junction'; try { const v = localStorage.getItem(MAPKEY); if (v && MAPS[v]) savedMap = v; } catch (_) {}
+buildWorld(savedMap);
+function chooseMap(id, save = true) { if (!MAPS[id]) id = 'junction'; buildWorld(id); if (save) try { localStorage.setItem(MAPKEY, id); } catch (_) {} return CUR; }
 
 /* ===== fx.js ===== */
 /* ───────── particles, stones in flight, floating numbers ───────── */
@@ -1815,7 +2332,7 @@ let flashI = 0;
 function muzzle(x, y, z, size = .5, col) { const f = FLASHES[flashI++ % FLASHES.length]; f.s.position.set(x, y, z); f.s.scale.setScalar(size * rr(.8, 1.2)); f.s.material.rotation = rr(0, 6.28); if (col) f.s.material.color.setRGB(...col); else f.s.material.color.setRGB(3, 2.4, 1.6); f.s.visible = true; f.t = .05; }
 function stepFlashes(dt) { for (const f of FLASHES) if (f.t > 0 && (f.t -= dt) <= 0) f.s.visible = false; }
 function goo(x, y, z, n = 8, big = false) { burst(PN, x, y, z, n, big ? 3 : 2, .5, big ? .3 : .18, [.35, .6, .15], 9, 1); }
-function boomFx(x, z, r = 4) { if (G.local && Math.hypot(G.local.x - x, G.local.z - z) < 14) rumble(.9, .6, 260); burst(PA, x, .8, z, 40, r * 1.4, .5, .7, [3, 1.6, .4], 2, 2); puff(x, .2, z, 26, FXC.dust, 1.4); for (let i = 0; i < 16; i++) emit(PN, x, .3, z, rr(-6, 6), rr(3, 8), rr(-6, 6), rr(.5, 1), .14, .2, .15, .12, 1, 14, .5); lightFlash({x, y: 1, z}, 0xffa040, 60); shake(.5); }
+function boomFx(x, z, r = 4, y = 0) { if (G.local && Math.hypot(G.local.x - x, G.local.z - z) < 14) rumble(.9, .6, 260); burst(PA, x, y + .8, z, 40, r * 1.4, .5, .7, [3, 1.6, .4], 2, 2); puff(x, y + .2, z, 26, FXC.dust, 1.4); for (let i = 0; i < 16; i++) emit(PN, x, y + .3, z, rr(-6, 6), rr(3, 8), rr(-6, 6), rr(.5, 1), .14, .2, .15, .12, 1, 14, .5); lightFlash({x, y: y + 1, z}, 0xffa040, 60); shake(.5); }
 function frostFx(x, y, z, dx, dz) { for (let i = 0; i < 4; i++) emit(PA, x, y, z, dx * rr(8, 14) + rr(-2, 2), rr(-.5, 1), dz * rr(8, 14) + rr(-2, 2), rr(.3, .6), rr(.25, .5), .9, 1.6, 2.4, .8, 0, 2.5, 1.5); }
 
 /* floating numbers and words, a small DOM pool projected each frame */
@@ -2302,7 +2819,7 @@ const PCOLS = ['#ffc84a', '#5ad0ff', '#ff7a6a', '#b48cff', '#7aff9a', '#ff9ad8']
 const bombCap = p => lookOf(p) === 'dev' ? 6 : 4;
 function makePlayer(o) {
   const look = LOOKS[o.ch || 0];
-  const p = Object.assign({id: nextPid++, ch: 0, name: look.name, x: rr(-3, 3), z: rr(-1, 2), y: 0, vy: 0, air: false, yaw: Math.PI, pitch: 0, vx: 0, vz: 0, hp: 150, maxhp: 150, down: false, downT: 0, dead: false,
+  const p = Object.assign({id: nextPid++, ch: 0, name: look.name, x: (LAY ? LAY.spawn[0] : 0) + rr(-3, 3), z: (LAY ? LAY.spawn[1] : 0) + rr(-1, 2), y: 0, fy: 0, vy: 0, air: false, yaw: Math.PI, pitch: 0, vx: 0, vz: 0, hp: 150, maxhp: 150, down: false, downT: 0, dead: false,
     anim: 'idle', animT: 0, animD: 1, animK: 0, isBot: false, isLocal: false, remote: false, peer: null, slot: 0,
     guns: [{id: 'pop', mag: 8, res: 72}], cur: 0, fireCD: 0, reloadT: 0, swapT: 0, kick: 0, bombs: 2, knifeCD: 0, perks: 0, coins: 500, hurtT: 0, lastHurt: -9, stamina: 4, sprint: false, firing: false, firingT: 0,
     useT: 0, useKey: '', repairT: 0, speedNow: 0, stats: {kills: 0, heads: 0, downs: 0, revives: 0, earned: 0, repairs: 0}, color: PCOLS[(o.slot || 0) % PCOLS.length]}, o);
@@ -2359,8 +2876,10 @@ function stepPlayer(p, I, dt) {
   if (I.yaw !== undefined) p.yaw = I.yaw; if (I.pitch !== undefined) p.pitch = I.pitch;
   // jump
   if (I.jump && !p.air) { p.vy = lookOf(p) === 'mira' ? 7.6 : 6.6; p.air = true; sfx('jump', p.isLocal ? 1 : .3); }
-  if (p.air) { p.vy -= 19 * dt; p.y += p.vy * dt; if (p.y <= 0) { p.y = 0; p.vy = 0; p.air = false; sfx('land', p.isLocal ? 1 : .2); } }
-  const pt = {x: p.x, z: p.z}; collide(pt, .42, 'p', p.y); p.x = pt.x; p.z = pt.z;
+  const pt = {x: p.x, z: p.z}; collide(pt, .42, 'p', p.air ? p.y : p.fy || 0); p.x = pt.x; p.z = pt.z;
+  p.fy = standY(p.x, p.z, p.fy || 0);
+  if (p.air) { p.vy -= 19 * dt; p.y += p.vy * dt; if (p.y <= p.fy) { p.y = p.fy; p.vy = 0; p.air = false; sfx('land', p.isLocal ? 1 : .2); } }
+  else p.y = p.fy;
   if (p.animT <= 0 && p.anim !== 'reload') p.anim = 'idle'; else if (p.animT > 0) p.animK = 1 - p.animT / p.animD;
   if (p.reloadT > 0) { p.anim = 'reload'; p.animK = 1 - p.reloadT / p.reloadD; }
 }
@@ -2408,7 +2927,7 @@ function shoot(p, o, d) {
     const wd = wallDist3(o.x, o.y, o.z, d.x, d.y, d.z, Gd.range), hz = rayZombies(o.x, o.y, o.z, d.x, d.y, d.z, wd)[0], t = hz ? hz.t : wd;
     const ex = o.x + d.x * t, ey = o.y + d.y * t, ez = o.z + d.z * t;
     muzzle(muz.x, muz.y, muz.z, .9);
-    LOBS.push({x0: muz.x, y0: muz.y, z0: muz.z, x1: ex, y1: ey, z1: ez, t: 0, dur: Math.max(.08, t / 34), arc: .2, fuse: 0, onHit: () => explode(p, ex, ez, up ? 5 : 4.2, Gd.dmg * scale * upDmg(g), 4)});
+    LOBS.push({x0: muz.x, y0: muz.y, z0: muz.z, x1: ex, y1: ey, z1: ez, t: 0, dur: Math.max(.08, t / 34), arc: .2, fuse: 0, onHit: () => explode(p, ex, ez, up ? 5 : 4.2, Gd.dmg * scale * upDmg(g), 4, Math.max(0, ey - 1))});
     return true;
   }
   if (Gd.wonder === 'cone') { // frost spray: everything in a short cone takes damage and slows down
@@ -2417,7 +2936,7 @@ function shoot(p, o, d) {
     for (const z of G.zombies) {
       if (z.st === 'die') continue; const dx = z.x - p.x, dz = z.z - p.z, dist = Math.hypot(dx, dz); if (dist > Gd.range || dist < .1) continue;
       if (Math.abs(angDiff(Math.atan2(fx, fz), Math.atan2(dx, dz))) > .38) continue;
-      if (rayWalls(p.x, p.z, dx / dist, dz / dist, dist, 1.2) < dist - .3) continue;
+      if (Math.abs((z.y || 0) - (p.fy || 0)) > 2 || rayWalls(p.x, p.z, dx / dist, dz / dist, dist, (p.fy || 0) + 1.2) < dist - .3) continue;
       queueHit(p, z, Gd.dmg * scale * wk, 8); if (p.isLocal) hitFeedback(z, false, z.x, z.y + 1.2, z.z, true);
     }
     return true;
@@ -2455,9 +2974,9 @@ function chainSpark(p, first, dmg, x, y, z) {
     queueHit(p, best, dmg * (1 - k * .12), 16); cur = best;
   }
 }
-function explode(p, x, z, r, dmg, flags) {
-  if (!G.headless) boomFx(x, z, r); sfx('boom', p.isLocal ? 1 : .6);
-  for (const q of G.zombies) { if (q.st === 'die') continue; const d = Math.hypot(q.x - x, q.z - z); if (d > r + q.T.rad) continue; if (rayWalls(x, z, (q.x - x) / (d || 1), (q.z - z) / (d || 1), d, .8) < d - .3) continue; queueHit(p, q, dmg * (G.insta > 0 ? 1e6 : 1) * clamp(1.15 - d / r * .6, .45, 1), flags); }
+function explode(p, x, z, r, dmg, flags, y = p && p.fy || 0) {
+  if (!G.headless) boomFx(x, z, r, y); sfx('boom', p.isLocal ? 1 : .6);
+  for (const q of G.zombies) { if (q.st === 'die') continue; const d = Math.hypot(q.x - x, q.z - z); if (d > r + q.T.rad || Math.abs((q.y || 0) - y) > 2.4) continue; if (rayWalls(x, z, (q.x - x) / (d || 1), (q.z - z) / (d || 1), d, y + .8) < d - .3) continue; queueHit(p, q, dmg * (G.insta > 0 ? 1e6 : 1) * clamp(1.15 - d / r * .6, .45, 1), flags); }
   if (G.net !== 'client') fxPush(6, Math.round(x * 10), Math.round(z * 10), Math.round(r * 10));
 }
 function muzzlePos(p) {
@@ -2475,32 +2994,33 @@ function swapGun(p, to) { if (p.guns.length < 2 || p.down) return; const n = to 
 function knife(p) {
   if (p.down || p.dead || p.knifeCD > 0) return; p.knifeCD = .6; startAnim(p, 'knife', .45); sfx('knife', p.isLocal ? 1 : .3);
   let best = null, bd = 2.3;
-  for (const z of G.zombies) { if (z.st === 'die') continue; const d = Math.hypot(z.x - p.x, z.z - p.z) - z.T.rad; if (d > bd) continue; if (Math.abs(angDiff(p.yaw, Math.atan2(z.x - p.x, z.z - p.z))) > 1.1) continue; best = z; bd = d; }
+  for (const z of G.zombies) { if (z.st === 'die') continue; const d = Math.hypot(z.x - p.x, z.z - p.z) - z.T.rad; if (d > bd || Math.abs((z.y || 0) - (p.fy || 0)) > 1.2) continue; if (Math.abs(angDiff(p.yaw, Math.atan2(z.x - p.x, z.z - p.z))) > 1.1) continue; best = z; bd = d; }
   if (best) { const id = best.id; later(.12, () => { const z = G.zombies.find(q => q.id === id); if (!z || z.st === 'die') return; queueHit(p, z, 150 * (lookOf(p) === 'bruno' ? 2 : 1) * (1 + .1 * (G.wave - 1)) * (G.insta > 0 ? 1e6 : 1), 2); if (p.isLocal) hitFeedback(z, false, z.x, z.y + 1.1, z.z, true); }); }
 }
 function throwBomb(p, o, d) {
   if (p.down || p.dead || p.bombs <= 0) return; p.bombs--; startAnim(p, 'throw', .4); sfx('fuse', p.isLocal ? 1 : .3);
-  const hl = Math.hypot(d.x, d.z) || 1, dist = clamp(12 + d.y * 10, 5, 16), wd = rayWalls(p.x, p.z, d.x / hl, d.z / hl, dist, 1.2), t = Math.max(1, wd - .6);
-  const tx = p.x + d.x / hl * t, tz = p.z + d.z / hl * t, sc = waveScale();
-  lob(p.x, p.y + 1.6, p.z, tx, .15, tz, () => explode(p, tx, tz, 4.5, 260 * sc * (lookOf(p) === 'dev' ? 1.5 : 1), 4), .7);
+  const hl = Math.hypot(d.x, d.z) || 1, dist = clamp(12 + d.y * 10, 5, 16), fy = p.fy || 0, wd = rayWalls(p.x, p.z, d.x / hl, d.z / hl, dist, fy + 1.2), t = Math.max(1, wd - .6);
+  const tx = p.x + d.x / hl * t, tz = p.z + d.z / hl * t, sc = waveScale(), ty = standY(tx, tz, fy);
+  lob(p.x, p.y + 1.6, p.z, tx, ty + .15, tz, () => explode(p, tx, tz, 4.5, 260 * sc * (lookOf(p) === 'dev' ? 1.5 : 1), 4, ty), .7);
   if (G.net === 'client' && p.isLocal) netAct(['bm', Math.round(tx * 10), Math.round(tz * 10)]);
 }
 
 /* ───────── using things: hold Use. What is nearby and what it costs ───────── */
 function useTargetOf(p) {
   if (p.down || p.dead) return null;
-  const d = G.players.find(q => q !== p && q.down && !q.dead && Math.hypot(q.x - p.x, q.z - p.z) < 2);
+  const d = G.players.find(q => q !== p && q.down && !q.dead && Math.hypot(q.x - p.x, q.z - p.z) < 2 && Math.abs((q.fy || 0) - (p.fy || 0)) < 1.2);
+  const up = (p.fy || 0) > 1.7;
   if (d) return {k: 'revive', who: d, hold: 3 * (hasPerk(p, 'sharbat') ? .5 : 1) * (lookOf(p) === 'zoya' ? .5 : 1), label: `help ${d.name} up`};
   const C = G.crate, sp = CRATE_SPOTS[C.spot];
-  if (Math.hypot(sp.x - p.x, sp.z - p.z) < 2.6 && areaOpen(sp.area)) {
+  if (!up && Math.hypot(sp.x - p.x, sp.z - p.z) < 2.6 && areaOpen(sp.area)) {
     if (C.st === 'show' && C.owner === p.id && C.gun) return {k: 'take', label: `take the ${GUNS[C.gun].name}`};
     if (C.st === 'idle') return {k: 'crate', cost: 950, label: 'try the Magic Crate', key: 'crate'};
   }
-  if (areaOpen(KILN.area) && Math.hypot(KILN.x - p.x, KILN.z - p.z) < 2.5) { const g = gunOf(p); if (g.up) return {k: 'had', label: `Your ${gunName(g)} is already upgraded`}; return {k: 'kiln', cost: UPCOST, label: `upgrade your ${GUNS[g.id].name} at the Turbo Kiln`}; }
-  for (const D of DOORS) if (!D.open && Math.hypot(D.x - p.x, D.z - p.z) < 3.2) return {k: 'door', D, cost: D.cost, label: `open the way to the ${D.name}`};
-  for (let i = 0; i < RACKS.length; i++) { const R = RACKS[i]; if (!areaOpen(R.area) || Math.hypot(R.x + R.ux * .8 - p.x, R.z + R.uz * .8 - p.z) > 1.9) continue; const hg = p.guns.find(g => g.id === R.gun), have = !!hg; return {k: 'rack', i, R, cost: hg && hg.up ? UPAMMO : have ? Math.round(GUNS[R.gun].cost / 2) : GUNS[R.gun].cost, label: have ? `buy ${GUNS[R.gun].name} ammo` : `buy the ${GUNS[R.gun].name}`}; }
-  for (const [k, D] of Object.entries(DRINKS)) { if (!areaOpen(D.area) || Math.hypot(D.x - p.x, D.z - p.z) > 2.2) continue; if (hasPerk(p, k)) return {k: 'had', label: `${D.name}: already had it`}; return {k: 'drink', id: k, cost: D.cost, label: `drink ${D.name} (${D.desc})`}; }
-  for (const W of WINDOWS) { if (!areaOpen(W.area) || W.planks >= 6) continue; if (Math.hypot(W.inn.x - p.x, W.inn.z - p.z) < 2.3) return {k: 'repair', W, label: 'nail the planks back'}; }
+  if (!up && areaOpen(KILN.area) && Math.hypot(KILN.x - p.x, KILN.z - p.z) < 2.5) { const g = gunOf(p); if (g.up) return {k: 'had', label: `Your ${gunName(g)} is already upgraded`}; return {k: 'kiln', cost: UPCOST, label: `upgrade your ${GUNS[g.id].name} at the Turbo Kiln`}; }
+  for (const D of DOORS) if (!up && !D.open && Math.hypot(D.x - p.x, D.z - p.z) < 3.2) return {k: 'door', D, cost: D.cost, label: `open the way to the ${D.name}`};
+  for (let i = 0; i < RACKS.length; i++) { const R = RACKS[i]; if (!areaOpen(R.area) || Math.hypot(R.x + R.ux * .8 - p.x, R.z + R.uz * .8 - p.z) > 1.9 || Math.abs((R.y || 0) - (p.fy || 0)) > 1.2) continue; const hg = p.guns.find(g => g.id === R.gun), have = !!hg; return {k: 'rack', i, R, cost: hg && hg.up ? UPAMMO : have ? Math.round(GUNS[R.gun].cost / 2) : GUNS[R.gun].cost, label: have ? `buy ${GUNS[R.gun].name} ammo` : `buy the ${GUNS[R.gun].name}`}; }
+  for (const S0 of STALLS) { const k = S0.id, D = DRINKS[k]; if (!areaOpen(S0.area) || Math.hypot(S0.x - p.x, S0.z - p.z) > 2.2 || Math.abs((S0.y || 0) - (p.fy || 0)) > 1.2) continue; if (hasPerk(p, k)) return {k: 'had', label: `${D.name}: already had it`}; return {k: 'drink', id: k, cost: D.cost, label: `drink ${D.name} (${D.desc})`}; }
+  for (const W of WINDOWS) { if (!areaOpen(W.area) || W.planks >= 6) continue; if (Math.hypot(W.inn.x - p.x, W.inn.z - p.z) < 2.3 && Math.abs((W.y || 0) - (p.fy || 0)) < 1.2) return {k: 'repair', W, label: 'nail the planks back'}; }
   return null;
 }
 // called every step with the Use button state; holding fills a bar, then the request goes to the host
@@ -2524,7 +3044,7 @@ function playerUse(p, held, dt) {
   else if (t.k === 'kiln') requestAct(p, ['up', GUNS[gunOf(p).id].idx]);
 }
 const coinsOf = p => p.coins;
-const areaOpen = k => k === 'P' || DOORS.some(D => D.open && D.links.includes(k));
+const areaOpen = k => !!(AREAS[k] && AREAS[k].open) || DOORS.some(D => D.open && D.links.includes(k));
 
 /* ───────── host side: apply what any player asks (local, bot or remote) ───────── */
 function addCoins(p, n, why) { if (!p) return; const v = Math.round(n * (G.dbl > 0 ? 2 : 1)); p.coins += v; p.stats.earned += v; if (why && p.isLocal && !G.headless) coinPop(v); }
@@ -2551,7 +3071,7 @@ function applyAct(p, a) {
   } else if (k === 'tk') {
     const C = G.crate; if (C.st !== 'show' || C.owner !== p.id || !C.gun) return; give(p, 'gun', C.gun); C.st = 'close'; C.t = 0; fxPush(8, 2, p.id);
   } else if (k === 'up') { // the Turbo Kiln: the gun named in the request, if the player holds it and it is not done yet
-    const id = GUNIDS[a[1]]; if (!id || p.coins < UPCOST || !areaOpen(KILN.area) || Math.hypot(KILN.x - p.x, KILN.z - p.z) > 3.4) return;
+    const id = GUNIDS[a[1]]; if (!id || p.coins < UPCOST || !areaOpen(KILN.area) || Math.hypot(KILN.x - p.x, KILN.z - p.z) > 3.4 || (p.fy || 0) > 1.7) return;
     if (p.remote ? p.gun !== id || p.gunUp || G.sim - (p.upT ?? -9) < 3 : !p.guns.some(q => q.id === id && !q.up)) return;
     p.coins -= UPCOST; p.upT = G.sim; give(p, 'upgrade', id); fxPush(12, p.id, a[1]);
   } else if (k === 'r') { // help someone up
@@ -2560,7 +3080,7 @@ function applyAct(p, a) {
     if (t.remote) NETC.rev[t.peer] = (NETC.rev[t.peer] || 0) + 1; else reviveLocal(t);
     fxPush(9, t.id, 0);
   } else if (k === 'bm') { // a client's bomb, so everyone sees it fly
-    if (!G.headless && p.remote) { const x = a[1] / 10, z = a[2] / 10; lob(p.x, p.y + 1.6, p.z, x, .15, z, () => { boomFx(x, z, 4.5); sfx('boom', .6); }, .7); }
+    if (!G.headless && p.remote) { const x = a[1] / 10, z = a[2] / 10, ty = standY(x, z, p.fy || 0); lob(p.x, p.y + 1.6, p.z, x, ty + .15, z, () => { boomFx(x, z, 4.5, ty); sfx('boom', .6); }, .7); }
   }
 }
 function requestAct(p, a) { if (G.net === 'client' && p.isLocal) netAct(a); else if (G.net !== 'client') applyAct(p, a); }
@@ -2580,7 +3100,7 @@ function receive(p, kind, v) {
   } else if (kind === 'upgrade') { const g = p.guns.find(q => q.id === v); if (g) { g.up = 1; g.mag = magOf(g); g.res = resOf(p, v, 1); } startAnim(p, 'swap', .6); if (p.isLocal) { toast(`Your ${GUNS[v].name} is now the ${UPNAME[v]}!`, 3); sfx('pup'); rumble(.8, .8, 300); } }
   else if (kind === 'ammo1') { const g = p.guns.find(q => q.id === v); if (g) { g.mag = magOf(g); g.res = resOf(p, v, g.up); } if (p.isLocal) { toast('Ammo bought'); sfx('buy'); } }
   else if (kind === 'ammo') { for (const g of p.guns) { g.mag = magOf(g); g.res = resOf(p, g.id, g.up); } p.bombs = Math.max(p.bombs, bombCap(p)); }
-  else if (kind === 'respawn') { p.dead = false; p.down = false; p.perks = 0; p.maxhp = maxHpOf(p); p.hp = p.maxhp; p.x = rr(-2, 2); p.z = rr(-1, 2); p.guns = [{id: 'pop', mag: 8, res: resOf(p, 'pop')}]; p.cur = 0; if (p.isLocal) toast('Back in for the new wave'); }
+  else if (kind === 'respawn') { p.dead = false; p.down = false; p.perks = 0; p.maxhp = maxHpOf(p); p.hp = p.maxhp; p.x = LAY.spawn[0] + rr(-2, 2); p.z = LAY.spawn[1] + rr(-1, 2); p.fy = p.y = 0; p.guns = [{id: 'pop', mag: 8, res: resOf(p, 'pop')}]; p.cur = 0; if (p.isLocal) toast('Back in for the new wave'); }
   else if (kind === 'perk') { p.perks |= PERKBIT[v]; p.maxhp = maxHpOf(p); p.hp = p.maxhp; startAnim(p, 'drink', 1.1); if (p.isLocal) { toast(`${DRINKS[v].name}: ${DRINKS[v].desc}`); sfx('drink'); } }
 }
 function rollGun(p) {
@@ -2601,16 +3121,16 @@ function stepCrate(dt) {
   else if (C.st === 'gone' && C.t > 2.5) { C.st = 'idle'; C.t = 0; fxPush(8, 4, 0); }
 }
 // drops
-function dropPup(x, z) {
+function dropPup(x, z, y = 0) {
   const k = pick(PUPIDS.filter(q => !(q === 'fix' && WINDOWS.every(W => W.planks >= 6))));
-  G.pups.push({id: G.nextU++, k, x, z, t: 26});
+  G.pups.push({id: G.nextU++, k, x, z, y, t: 26});
 }
 function stepPups(dt) {
   G.dbl = Math.max(0, G.dbl - dt); G.insta = Math.max(0, G.insta - dt);
   for (let i = G.pups.length; i--;) {
     const u = G.pups[i]; u.t -= dt;
     if (u.t <= 0) { G.pups.splice(i, 1); continue; }
-    const who = G.players.find(p => !p.down && !p.dead && Math.hypot(p.x - u.x, p.z - u.z) < 1.4);
+    const who = G.players.find(p => !p.down && !p.dead && Math.hypot(p.x - u.x, p.z - u.z) < 1.4 && Math.abs((p.fy || 0) - (u.y || 0)) < 1.2);
     if (!who) continue;
     G.pups.splice(i, 1); fxPush(10, PUPIDS.indexOf(u.k), Math.round(u.x * 10), Math.round(u.z * 10));
     if (u.k === 'ammo') for (const p of G.players) give(p, 'ammo');
@@ -2648,17 +3168,17 @@ function killZombie(z, by, flags) {
   if (z.st === 'die') return;
   z.st = 'die'; z.stT = 0; z.hp = 0; G.stats.kills = (G.stats.kills || 0) + 1;
   if (by) { by.stats.kills++; if (flags & 1) { by.stats.heads++; G.stats.heads = (G.stats.heads || 0) + 1; } addCoins(by, flags & 2 ? 130 : flags & 1 ? 100 : 60, true); }
-  if (z.T.boss) { addCoins(by, 500); for (const p of G.players) if (p !== by) addCoins(p, 250); banner('The Stationmaster is down!', '+500 coins', 2.6); G.pups.push({id: G.nextU++, k: 'ammo', x: z.x, z: z.z, t: 26}); }
-  else if (G.pupsWave < 4 && Math.random() < .03 && areaAt(z.x, z.z)) { G.pupsWave++; dropPup(z.x, z.z); }
+  if (z.T.boss) { addCoins(by, 500); for (const p of G.players) if (p !== by) addCoins(p, 250); banner('The Stationmaster is down!', '+500 coins', 2.6); G.pups.push({id: G.nextU++, k: 'ammo', x: z.x, z: z.z, y: z.fy || 0, t: 26}); }
+  else if (G.pupsWave < 4 && Math.random() < .03 && areaAt(z.x, z.z)) { G.pupsWave++; dropPup(z.x, z.z, z.fy || 0); }
   fxPush(1, z.id, flags & 1 ? 1 : 0);
 }
 // the distance field toward standing survivors, refreshed a few times a second
 let navT = 0;
 function stepNav(dt) {
   navT -= dt; if (navT > 0) return; navT = .3;
-  const tg = standing().map(p => [p.x, p.z]);
-  if (!tg.length) for (const p of G.players) if (p.down) tg.push([p.x, p.z]);
-  navField(tg.length ? tg : [[0, 0]]);
+  const tg = standing().map(p => [p.x, p.z, p.fy || 0]);
+  if (!tg.length) for (const p of G.players) if (p.down) tg.push([p.x, p.z, p.fy || 0]);
+  navField(tg.length ? tg : [[LAY.spawn[0], LAY.spawn[1]]]);
 }
 function zombieAI(dt) {
   const standers = standing();
@@ -2672,8 +3192,14 @@ function zombieAI(dt) {
     if (z.st === 'rise') { if (z.stT > 1.1) { z.st = 'walk'; z.stT = 0; } continue; }
     if (z.st === 'climb') {
       const W = z.win, u = clamp(z.stT / z.climbD);
-      z.x = mix(W.x - W.nx * .7, W.inn.x, u); z.z = mix(W.z - W.nz * .7, W.inn.z, u); z.yaw = Math.atan2(W.nx, W.nz);
+      z.x = mix(W.x - W.nx * .7, W.inn.x, u); z.z = mix(W.z - W.nz * .7, W.inn.z, u); z.yaw = Math.atan2(W.nx, W.nz); z.fy = z.y = W.y || 0;
       if (u >= 1) { z.st = 'walk'; z.stT = 0; z.inside = true; W.climbing = 0; }
+      continue;
+    }
+    // an upstairs window: climb the wall first
+    if (z.st === 'scale') {
+      const W = z.win, u = clamp(z.stT / 1.6); z.fy = z.y = (W.y || 0) * u; z.yaw = Math.atan2(W.nx, W.nz);
+      if (u >= 1) { z.st = 'idle'; z.stT = 0; }
       continue;
     }
     // outside: walk to the window, pull the planks, then climb in
@@ -2681,8 +3207,9 @@ function zombieAI(dt) {
       const W = z.win, wx = W.x - W.nx * .95 + W.ux * (z.slotOff || 0), wz = W.z - W.nz * .95 + W.uz * (z.slotOff || 0), d = Math.hypot(wx - z.x, wz - z.z);
       if (d > .2) { const sp = z.spd * slow * (z.fast ? .8 : 1); z.x += (wx - z.x) / d * Math.min(d, sp * dt); z.z += (wz - z.z) / d * Math.min(d, sp * dt); z.spdNow = sp; z.yaw = dampAng(z.yaw, Math.atan2(wx - z.x, wz - z.z), 8, dt); if (z.st !== 'walk') { z.st = 'walk'; z.stT = 0; } continue; }
       z.spdNow = 0; z.yaw = dampAng(z.yaw, Math.atan2(W.nx, W.nz), 8, dt);
+      if ((W.y || 0) > (z.fy || 0) + .1) { z.st = 'scale'; z.stT = 0; continue; }
       // a survivor standing at the window gets swiped through it
-      const near = standers.find(p => Math.hypot(p.x - W.x, p.z - W.z) < 1.7 && p.y < 1);
+      const near = standers.find(p => Math.hypot(p.x - W.x, p.z - W.z) < 1.7 && Math.abs((p.fy || 0) - (W.y || 0)) < 1 && p.y - (p.fy || 0) < 1);
       if (near && W.planks < 4) { if (z.st !== 'atk') { if ((z.cd -= dt) <= 0) { z.st = 'atk'; z.stT = 0; z.hitDone = false; } } }
       if (z.st === 'atk') { if (z.stT > .45 && !z.hitDone) { z.hitDone = true; if (near) hurtPlayer(near, T.dmg * .7, z); } if (z.stT > .9) { z.st = 'idle'; z.stT = 0; z.cd = .6; } continue; }
       if (W.planks > 0) { if (z.st !== 'tear') { z.st = 'tear'; z.stT = 0; } if (z.stT > 1.1 * (z.fast ? .7 : 1) / slow) { z.stT = 0; W.planks--; W.wob = .3; fxPush(3, W.id, 0); } continue; }
@@ -2690,29 +3217,30 @@ function zombieAI(dt) {
       continue;
     }
     // inside: chase the nearest standing survivor along the field
-    let tgt = null, td = 1e9;
-    for (const p of standers) { const d = Math.hypot(p.x - z.x, p.z - z.z); if (d < td) { td = d; tgt = p; } }
+    let tgt = null, td = 1e9, tdy = 0;
+    for (const p of standers) { const dy = Math.abs((p.fy || 0) - (z.fy || 0)), d = Math.hypot(p.x - z.x, p.z - z.z) + (dy > 1 ? 50 : 0); if (d < td) { td = d; tgt = p; tdy = dy; } }
+    if (tdy > 1) td = 1e9;
     const reach = T.reach * (z.scale || 1) + .35;
     z.cd -= dt;
     if (z.st === 'atk') {
-      if (z.stT > .45 / slow && !z.hitDone) { z.hitDone = true; if (tgt && td < reach + .55 && tgt.y < 1.1) hurtPlayer(tgt, T.dmg, z); }
+      if (z.stT > .45 / slow && !z.hitDone) { z.hitDone = true; if (tgt && td < reach + .55 && tgt.y - (tgt.fy || 0) < 1.1) hurtPlayer(tgt, T.dmg, z); }
       if (z.stT > .9 / slow) { z.st = 'walk'; z.stT = 0; z.cd = T.boss ? .8 : .5; }
       continue;
     }
     if (T.boss) bossStep(z, dt);
     if (tgt && td < reach && z.cd <= 0) { z.st = 'atk'; z.stT = 0; z.hitDone = false; z.yaw = Math.atan2(tgt.x - z.x, tgt.z - z.z); continue; }
     let dx = 0, dz = 0;
-    if (tgt && td < 3.5 && rayWalls(z.x, z.z, (tgt.x - z.x) / td, (tgt.z - z.z) / td, td, 1) >= td - .1) { dx = (tgt.x - z.x) / td; dz = (tgt.z - z.z) / td; }
-    else { const nd = navDir(z.x, z.z); if (nd) { dx = nd[0]; dz = nd[1]; } else if (tgt) { dx = (tgt.x - z.x) / td; dz = (tgt.z - z.z) / td; } }
+    if (tgt && td < 3.5 && !rampAt(z.x, z.z) && rayWalls(z.x, z.z, (tgt.x - z.x) / td, (tgt.z - z.z) / td, td, (z.fy || 0) + 1) >= td - .1) { dx = (tgt.x - z.x) / td; dz = (tgt.z - z.z) / td; }
+    else { const nd = navDir(z.x, z.z, NAV.dist, z.fy || 0); if (nd) { dx = nd[0]; dz = nd[1]; } else if (tgt) { dx = (tgt.x - z.x) / td; dz = (tgt.z - z.z) / td; } }
     // keep apart from each other
-    for (const o of G.zombies) { if (o === z || o.st === 'die' || !o.inside) continue; const ox = z.x - o.x, oz = z.z - o.z; if (Math.abs(ox) > 1.6 || Math.abs(oz) > 1.6) continue; const dd = Math.hypot(ox, oz) || 1, m = (T.rad + o.T.rad) - dd; if (m > 0) { dx += ox / dd * m * 2; dz += oz / dd * m * 2; } }
+    for (const o of G.zombies) { if (o === z || o.st === 'die' || !o.inside || Math.abs((o.fy || 0) - (z.fy || 0)) > 1) continue; const ox = z.x - o.x, oz = z.z - o.z; if (Math.abs(ox) > 1.6 || Math.abs(oz) > 1.6) continue; const dd = Math.hypot(ox, oz) || 1, m = (T.rad + o.T.rad) - dd; if (m > 0) { dx += ox / dd * m * 2; dz += oz / dd * m * 2; } }
     const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
     const sp = z.spd * slow * (tgt && td < reach * .9 ? 0 : 1);
     z.yaw = dampAng(z.yaw, Math.atan2(dx, dz), 8, dt);
-    const pt = {x: z.x + dx * sp * dt, z: z.z + dz * sp * dt}; collide(pt, T.rad, 'z');
+    const pt = {x: z.x + dx * sp * dt, z: z.z + dz * sp * dt}; collide(pt, T.rad, 'z', z.fy || 0);
     const moved = Math.hypot(pt.x - z.x, pt.z - z.z); z.spdNow = damp(z.spdNow, moved / dt, 10, dt);
-    if (sp > .1 && moved < sp * dt * .2) { z.stuck += dt; if (z.stuck > .6) { pt.x += rr(-.3, .3); pt.z += rr(-.3, .3); z.stuck = 0; } } else z.stuck = 0;
-    z.x = pt.x; z.z = pt.z;
+    if (sp > .1 && moved < sp * dt * .2) { z.stuck += dt; if (z.stuck > .6) { pt.x += rr(-.3, .3); pt.z += rr(-.3, .3); collide(pt, T.rad, 'z', z.fy || 0); z.stuck = 0; } } else z.stuck = 0;
+    z.x = pt.x; z.z = pt.z; z.fy = z.y = standY(z.x, z.z, z.fy || 0);
   }
 }
 function bossStep(z, dt) {
@@ -2737,7 +3265,7 @@ const openWindows = () => WINDOWS.filter(W => areaOpen(W.area));
 function waveCount(n) { const base = Math.round(Math.min(60, 6 + n * 2.6 + n * n * .08)), k = [1, 1.45, 1.9, 2.3, 2.65, 3][clamp(G.players.length, 1, 6) - 1]; return Math.round(base * k); }
 function startWave() {
   G.wave++; G.phase = 'fight'; G.toSpawn = waveCount(G.wave); G.spawnT = 1.5; G.pupsWave = 0; G.bossDue = G.wave % 5 === 0; G.bossAt = Math.floor(G.toSpawn * .6);
-  for (const p of G.players) { p.repairCoins = 0; p.bombs = Math.min(bombCap(p), p.bombs + 2); if (p.dead) { p.dead = false; p.down = false; p.hp = p.maxhp = maxHpOf(p); p.x = rr(-2, 2); p.z = rr(-1, 2); p.guns = [{id: 'pop', mag: 8, res: resOf(p, 'pop')}]; p.cur = 0; if (p.remote) give(p, 'respawn'); } }
+  for (const p of G.players) { p.repairCoins = 0; p.bombs = Math.min(bombCap(p), p.bombs + 2); if (p.dead) { p.dead = false; p.down = false; p.hp = p.maxhp = maxHpOf(p); p.x = LAY.spawn[0] + rr(-2, 2); p.z = LAY.spawn[1] + rr(-1, 2); p.fy = p.y = 0; p.guns = [{id: 'pop', mag: 8, res: resOf(p, 'pop')}]; p.cur = 0; if (p.remote) give(p, 'respawn'); } }
   G.stats.wave = G.wave;
   fxPush(2, G.wave, G.bossDue ? 1 : 0);
 }
@@ -2766,7 +3294,7 @@ function spawnBoss() {
   // rises from the floor somewhere near the survivors, in an open area
   let spot = null;
   for (let t = 0; t < 40 && !spot; t++) { const a = rr(0, 6.28), d = rr(8, 13), x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, ar = areaAt(x, z); if (!ar || !areaOpen(ar)) continue; const k = navIdx(x, z); if (k >= 0 && !NAV.block[k] && NAV.dist[k] < 30) spot = navNear(x, z); }
-  if (!spot) spot = navNear(0, 2);
+  if (!spot) spot = navNear(LAY.spawn[0], LAY.spawn[1] + 2);
   const z = spawnZombie('master', null, G.nextZ++, spot); z.inside = true; z.win = null;
   fxPush(11, z.id, 1);
 }
@@ -2784,31 +3312,32 @@ function stepHostWorld(dt) {
 /* ===== bots.js ===== */
 /* ───────── bot buddies: they shoot, nail planks, help you up, buy guns, open doors and try the crate ───────── */
 const BOTNAV = new Map();
-function botField(gx, gz) {
-  const k = navIdx(gx, gz), now = G.sim; let e = BOTNAV.get(k);
-  if (!e || now - e.t > 1.5) { if (!e) e = {f: new Float32Array(NAV.w * NAV.h)}; navField([navNear(gx, gz)], e.f); e.t = now; BOTNAV.set(k, e); if (BOTNAV.size > 24) BOTNAV.delete(BOTNAV.keys().next().value); }
+function botField(gx, gz, gy = 0) {
+  const k = navIdx(gx, gz, layerOf(gx, gz, gy)), now = G.sim; let e = BOTNAV.get(k);
+  if (!e || now - e.t > 1.5) { if (!e || e.f.length !== NAV.n * NAV.L) e = {f: new Float32Array(NAV.n * NAV.L)}; const [nx, nz] = navNear(gx, gz, gy); navField([[nx, nz, gy]], e.f); e.t = now; BOTNAV.set(k, e); if (BOTNAV.size > 24) BOTNAV.delete(BOTNAV.keys().next().value); }
   return e.f;
 }
-// a direction that walks toward a spot, round the walls
-function botGo(p, gx, gz) {
-  const d = Math.hypot(gx - p.x, gz - p.z); if (d < .6) return [0, 0, d];
-  if (d < 3 && rayWalls(p.x, p.z, (gx - p.x) / d, (gz - p.z) / d, d, 1) >= d - .1) return [(gx - p.x) / d, (gz - p.z) / d, d];
-  const nd = navDir(p.x, p.z, botField(gx, gz)); if (nd) return [nd[0], nd[1], d];
+// a direction that walks toward a spot, round the walls (gy: the floor the spot is on)
+function botGo(p, gx, gz, gy = 0) {
+  const d = Math.hypot(gx - p.x, gz - p.z), same = Math.abs(gy - (p.fy || 0)) < 1; if (d < .6 && same) return [0, 0, d];
+  if (same && !rampAt(p.x, p.z) && d < 3 && rayWalls(p.x, p.z, (gx - p.x) / d, (gz - p.z) / d, d, (p.fy || 0) + 1) >= d - .1) return [(gx - p.x) / d, (gz - p.z) / d, d];
+  const nd = navDir(p.x, p.z, botField(gx, gz, gy), p.fy || 0); if (nd) return [nd[0], nd[1], same ? d : d + 6];
   return [(gx - p.x) / d, (gz - p.z) / d, d];
 }
+const sameFloor = (p, y) => Math.abs((y || 0) - (p.fy || 0)) < 1.2;
 const AREAC = k => { const A = AREAS[k]; return [(A.x0 + A.x1) / 2, (A.z0 + A.z1) / 2]; };
 function botShop(p) {
   const wave = G.wave, c = p.coins;
   // a better gun off the wall when all we have is the pistol
-  if (p.guns.length < 2 || p.guns.every(g => g.id === 'pop')) for (let i = 0; i < RACKS.length; i++) { const R = RACKS[i]; if (areaOpen(R.area) && c >= GUNS[R.gun].cost) return {x: R.x + R.ux * .8, z: R.z + R.uz * .8, why: 'rack'}; }
+  if (p.guns.length < 2 || p.guns.every(g => g.id === 'pop')) for (let i = 0; i < RACKS.length; i++) { const R = RACKS[i]; if (areaOpen(R.area) && c >= GUNS[R.gun].cost) return {x: R.x + R.ux * .8, z: R.z + R.uz * .8, y: R.y || 0, why: 'rack'}; }
   // every gun is empty (a crate gun has no wall to refill from): take any wall gun we can afford
-  if (p.guns.every(g => g.mag <= 0 && g.res <= 0)) { let best = null; for (const R of RACKS) if (areaOpen(R.area) && c >= GUNS[R.gun].cost && (!best || GUNS[R.gun].cost > GUNS[best.gun].cost)) best = R; if (best) return {x: best.x + best.ux * .8, z: best.z + best.uz * .8, why: 'rack'}; }
+  if (p.guns.every(g => g.mag <= 0 && g.res <= 0)) { let best = null; for (const R of RACKS) if (areaOpen(R.area) && c >= GUNS[R.gun].cost && (!best || GUNS[R.gun].cost > GUNS[best.gun].cost)) best = R; if (best) return {x: best.x + best.ux * .8, z: best.z + best.uz * .8, y: best.y || 0, why: 'rack'}; }
   // ammo for a wall gun that is running dry
-  for (const g of p.guns) { const R = RACKS.find(q => q.gun === g.id); if (R && areaOpen(R.area) && g.res < GUNS[g.id].mag && c >= (g.up ? UPAMMO : GUNS[g.id].cost / 2)) return {x: R.x + R.ux * .8, z: R.z + R.uz * .8, why: 'ammo'}; }
+  for (const g of p.guns) { const R = RACKS.find(q => q.gun === g.id && areaOpen(q.area)); if (R && g.res < GUNS[g.id].mag && c >= (g.up ? UPAMMO : GUNS[g.id].cost / 2)) return {x: R.x + R.ux * .8, z: R.z + R.uz * .8, y: R.y || 0, why: 'ammo'}; }
   // the next door
   if (wave >= 2) for (const D of DOORS) { if (D.open || !(areaOpen(D.links[0]) || areaOpen(D.links[1]))) continue; if (c >= D.cost + 250) { const [ax] = D.links.map(k => areaOpen(k)); const side = areaOpen(D.links[0]) ? D.links[0] : D.links[1], [cx, cz] = AREAC(side); const l = Math.hypot(cx - D.x, cz - D.z) || 1; return {x: D.x + (cx - D.x) / l * 1.4, z: D.z + (cz - D.z) / l * 1.4, why: 'door'}; } break; }
   // drinks
-  for (const k of ['lassi', 'chai', 'nimbu', 'sharbat']) { const D = DRINKS[k]; if (!hasPerk(p, k) && areaOpen(D.area) && c >= D.cost + 300) return {x: D.x + Math.sin(D.yaw) * 1.4, z: D.z + Math.cos(D.yaw) * 1.4, why: 'drink'}; }
+  for (const k of ['lassi', 'chai', 'nimbu', 'sharbat']) { const D = DRINKS[k], S0 = STALLS.find(q => q.id === k && areaOpen(q.area)); if (S0 && !hasPerk(p, k) && c >= D.cost + 300) return {x: S0.x + Math.sin(S0.yaw) * 1.4, z: S0.z + Math.cos(S0.yaw) * 1.4, y: S0.y || 0, why: 'drink'}; }
   // the Turbo Kiln: bake the gun in hand into a stronger one
   { const g = gunOf(p); if (areaOpen(KILN.area) && !g.up && (g.id !== 'pop' || p.guns.length < 2) && c >= UPCOST + 300) return {x: KILN.x, z: KILN.z - 1.7, why: 'kiln'}; }
   // the crate
@@ -2827,9 +3356,10 @@ function botThink(p, dt) {
     B.t = .2; B.tgt = null; let bd = 26; B.threat = null; B.threatD = 1e9;
     for (const z of G.zombies) {
       if (z.st === 'die') continue; const dx = z.x - p.x, dz = z.z - p.z, d = Math.hypot(dx, dz);
+      if (!sameFloor(p, z.y)) continue;
       if (z.inside && d < B.threatD) { B.threatD = d; B.threat = z; }
       if (d > bd || d < .2) continue;
-      if (rayWalls(p.x, p.z, dx / d, dz / d, d - .5, 1.4) < d - .6) continue;
+      if (rayWalls(p.x, p.z, dx / d, dz / d, d - .5, (p.fy || 0) + 1.4) < d - .6) continue;
       bd = d; B.tgt = z;
     }
   }
@@ -2846,7 +3376,7 @@ function botThink(p, dt) {
   // where to go
   let go = null; const dry = p.guns.every(q => q.mag <= 0 && q.res <= 0);
   const friend = G.players.find(q => q !== p && q.down && !q.dead);
-  if (friend && (!B.threat || B.threatD > 2.5 || Math.hypot(friend.x - p.x, friend.z - p.z) < 1.8)) { go = [friend.x, friend.z]; if (Math.hypot(friend.x - p.x, friend.z - p.z) < 1.6) { I.use = true; go = null; } }
+  if (friend && (!B.threat || B.threatD > 2.5 || Math.hypot(friend.x - p.x, friend.z - p.z) < 1.8)) { go = [friend.x, friend.z, friend.fy || 0]; if (Math.hypot(friend.x - p.x, friend.z - p.z) < 1.6 && sameFloor(p, friend.fy)) { I.use = true; go = null; } }
   else if (B.threat && B.threatD < 4.2 && !dry) { // back away, sideways a little, toward the anchor
     const t = B.threat, dx = p.x - t.x, dz = p.z - t.z, l = Math.hypot(dx, dz) || 1;
     const [ax, az] = botGo(p, B.anchor[0], B.anchor[1]);
@@ -2860,16 +3390,16 @@ function botThink(p, dt) {
     else {
       if (B.goalT <= 0 || !B.goal) { B.goalT = 1; B.goal = (dry || !B.threat || B.threatD > 9) ? botShop(p) : null; }
       if (B.goal) {
-        go = [B.goal.x, B.goal.z];
-        if (Math.hypot(go[0] - p.x, go[1] - p.z) < 1) { I.use = !(p.useT > 0); if (B.goal.why === 'crate') B.crateT = G.sim; if (p.useT > .05) B.goal = null; go = null; }
+        go = [B.goal.x, B.goal.z, B.goal.y || 0];
+        if (Math.hypot(go[0] - p.x, go[1] - p.z) < 1 && sameFloor(p, B.goal.y)) { I.use = !(p.useT > 0); if (B.goal.why === 'crate') B.crateT = G.sim; if (p.useT > .05) B.goal = null; go = null; }
       } else if (dry && (B.threat || z)) { // nothing to shoot with and nothing to buy: walk up and use the knife
-        const t = B.threat || z, d = Math.hypot(t.x - p.x, t.z - p.z); go = [t.x, t.z];
+        const t = B.threat || z, d = Math.hypot(t.x - p.x, t.z - p.z); go = [t.x, t.z, t.fy || 0];
         if (d < 1.6) { go = null; p.yaw = Math.atan2(t.x - p.x, t.z - p.z); if (p.knifeCD <= 0) I.knife = true; }
       } else {
         // nail planks on a window nearby when nothing is inside close to it
         let W = null, wd = 18;
         for (const w of WINDOWS) { if (w.planks >= 6 || !areaOpen(w.area)) continue; const d = Math.hypot(w.inn.x - p.x, w.inn.z - p.z); if (d < wd && !G.zombies.some(q => q.inside && q.st !== 'die' && Math.hypot(q.x - w.inn.x, q.z - w.inn.z) < 5)) { wd = d; W = w; } }
-        if (W && (!B.threat || B.threatD > 7)) { const tx = W.inn.x + W.nx * .3, tz = W.inn.z + W.nz * .3; if (Math.hypot(tx - p.x, tz - p.z) < 1.2) { I.use = true; } else go = [tx, tz]; }
+        if (W && (!B.threat || B.threatD > 7)) { const tx = W.inn.x + W.nx * .3, tz = W.inn.z + W.nz * .3; if (Math.hypot(tx - p.x, tz - p.z) < 1.2 && sameFloor(p, W.y)) { I.use = true; } else go = [tx, tz, W.y || 0]; }
         else {
           if (B.anchorT <= 0) { B.anchorT = rr(10, 18); const open = Object.keys(AREAS).filter(areaOpen), k = pick(open), A = AREAS[k]; B.anchor = navNear(rr(A.x0 + 3, A.x1 - 3), rr(A.z0 + 3, A.z1 - 3)); }
           go = B.anchor;
@@ -2878,7 +3408,7 @@ function botThink(p, dt) {
       }
     }
   }
-  if (go) { const [mx, mz, d] = botGo(p, go[0], go[1]); I.mx = mx; I.mz = mz; I.sprint = d > 8 && !z; if (!z) p.yaw = dampAng(p.yaw, Math.atan2(mx, mz), 8, dt); }
+  if (go) { const [mx, mz, d] = botGo(p, go[0], go[1], go[2] || 0); I.mx = mx; I.mz = mz; I.sprint = d > 8 && !z; if (!z) p.yaw = dampAng(p.yaw, Math.atan2(mx, mz), 8, dt); }
   const l = Math.hypot(I.mx, I.mz); if (l > 1) { I.mx /= l; I.mz /= l; }
   if (I.fire) I.sprint = false;
   return I;
@@ -2920,7 +3450,7 @@ function newRun(opts = {}) {
   Object.assign(G, {time: 0, sim: 0, wave: 0, phase: 'pre', phaseT: 5, toSpawn: 0, spawnT: 0, bossDue: false, dbl: 0, insta: 0, stats: {kills: 0, heads: 0, downs: 0, revives: 0, wave: 0, cleared: 0}, fx: [], fxN: 0, nextZ: 1, nextU: 1, over: null,
     crate: {spot: 0, st: 'idle', t: 0, gun: null, owner: 0, uses: 0, moveAt: 3 + Math.floor(Math.random() * 4)}});
   G.net = opts.net || 'solo';
-  const me = makePlayer({ch: opts.ch ?? SEL.ch, isLocal: true, slot: 0, x: rr(-2, 2), z: rr(0, 2), name: LOOKS[opts.ch ?? SEL.ch].name});
+  const me = makePlayer({ch: opts.ch ?? SEL.ch, isLocal: true, slot: 0, x: LAY.spawn[0] + rr(-2, 2), z: LAY.spawn[1] + rr(0, 2), name: LOOKS[opts.ch ?? SEL.ch].name});
   me.peer = NET.myPeer || null; G.local = me;
   if (G.net === 'solo') { const used = new Set([me.ch]); for (let i = 0; i < (opts.bots ?? SEL.bots); i++) addBot(used, i + 1); }
   CAM.yaw = Math.PI; CAM.pitch = -.05; CAM.recoil = 0;
@@ -2932,7 +3462,7 @@ function newRun(opts = {}) {
 }
 function addBot(used, slot) {
   let ch = [...LOOKS.keys()].find(c => !used.has(c)); if (ch === undefined) ch = Math.floor(Math.random() * NLOOK); used.add(ch);
-  return makePlayer({ch, isBot: true, slot, x: -3 + slot * 2, z: rr(0, 2), name: LOOKS[ch].name + ' (bot)'});
+  return makePlayer({ch, isBot: true, slot, x: LAY.spawn[0] - 3 + slot * 2, z: LAY.spawn[1] + rr(0, 2), name: LOOKS[ch].name + ' (bot)'});
 }
 function endRun(kind, msg) {
   if (G.over) return;
@@ -2973,20 +3503,21 @@ function stepCamera(dt) {
   const py = p.y + (down ? 1.2 : 1.78), px = p.x + rx * side, pz = p.z + rz * side;
   // pull the camera in when a wall is behind
   const bx = -d.x, bz = -d.z, bl = Math.hypot(bx, bz) || 1;
-  const wallD = rayWalls(px, pz, bx / bl, bz / bl, dist * bl + .3, py) / bl - .3;
+  const wallD = rayWalls(px, pz, bx / bl, bz / bl, dist * bl + .3, py, -d.y / bl) / bl - .3;
   const cd = clamp(Math.min(dist, wallD), .6, dist);
   const s = FEEL.shake; FEEL.shake = Math.max(0, s - dt * 2);
-  CAM.x = px - d.x * cd; CAM.y = Math.max(.35, py - d.y * cd); CAM.z = pz - d.z * cd;
+  CAM.x = px - d.x * cd; CAM.y = Math.max((p.fy || 0) + .35, py - d.y * cd); CAM.z = pz - d.z * cd;
   camera.position.set(CAM.x + rr(-s, s) * .08, CAM.y + rr(-s, s) * .08, CAM.z);
   camera.lookAt(CAM.x + d.x * 10, CAM.y + d.y * 10, CAM.z + d.z * 10);
   const fov = (portrait ? 72 : 62) - CAM.aimK * 16;
   if (Math.abs(camera.fov - fov) > .05) { camera.fov = fov; camera.updateProjectionMatrix(); }
 }
-function menuCamera(t) { const a = Math.sin(t * .08) * .35, r = 6.4; camera.position.set(Math.sin(a) * r, 2.1 + Math.sin(t * .1) * .2, -1.6 + Math.cos(a) * r); camera.lookAt(0, 1.5, -2); if (camera.fov !== 55) { camera.fov = 55; camera.updateProjectionMatrix(); } }
+function menuCamera(t) { const a = Math.sin(t * .08) * .35, r = 6.4; camera.position.set(CAMO.x + Math.sin(a) * r, 2.1 + Math.sin(t * .1) * .2, CAMO.z - 1.6 + Math.cos(a) * r); camera.lookAt(CAMO.x, 1.5, CAMO.z - 2); if (camera.fov !== 55) { camera.fov = 55; camera.updateProjectionMatrix(); } }
 
 /* ───────── each step of the simulation ───────── */
 const ANIMS = ['idle', 'reload', 'swap', 'knife', 'throw', 'use', 'drink', 'down', 'revive', 'cheer'];
 function localIntent(p, dt) {
+  if (window.DJ_INTENT) return {...window.DJ_INTENT}; // test hook: a fixed move in world directions
   if (G.autoBot) { const I = botThink(p, dt); CAM.yaw = p.yaw; CAM.pitch = p.pitch; return I; }
   const fx = Math.sin(CAM.yaw), fz = Math.cos(CAM.yaw), rx = -fz, rz = fx;
   const mx = rx * IN.mx + fx * -IN.mz, mz = rz * IN.mx + fz * -IN.mz, pr = IN.pressed;
@@ -3046,7 +3577,7 @@ function smoothRemote(p, dt) {
   const s = !window.DJ_OLDNET && sampleSnap(p, dt), d = Math.hypot(p.tx - p.x, p.tz - p.z);
   if (s) { if (Math.hypot(s.x - p.x, s.z - p.z) > 6) { p.x = s.x; p.z = s.z; } else { p.x = damp(p.x, s.x, 40, dt); p.z = damp(p.z, s.z, 40, dt); } }
   else if (d > 6) { p.x = p.tx; p.z = p.tz; } else { p.x = damp(p.x, p.tx, 12, dt); p.z = damp(p.z, p.tz, 12, dt); }
-  p.y = damp(p.y, p.ty || 0, 14, dt);
+  p.y = damp(p.y, p.ty || 0, 14, dt); p.fy = standY(p.x, p.z, p.ty || 0);
   p.speedNow = damp(p.speedNow, Math.min(7, d / Math.max(dt, .001) * .08), 6, dt);
   p.yaw = s ? dampAng(p.yaw, s.yaw, 30, dt) : dampAng(p.yaw, p.tyaw, 14, dt); p.pitch = damp(p.pitch, p.tpitch || 0, 12, dt);
   if (p.animTarget) { p.anim = p.animTarget; p.animK = p.animKTarget; }
@@ -3071,7 +3602,7 @@ function playFx(f, local) {
   if (k === 0) { if (G.net === 'client') { const z = G.zombies.find(q => q.id === f[2]); if (z) z.flash = 1; } }
   else if (k === 1) { const z = G.zombies.find(q => q.id === f[2]); if (z) { if (G.net === 'client' && z.st !== 'die') { z.st = 'die'; z.stT = 0; } goo(z.x, z.y + 1, z.z, f[3] ? 16 : 10, true); sfx('zdie', .7); if (f[3] && Math.hypot(z.x - CAM.x, z.z - CAM.z) < 30) burst(PN, z.x, z.y + 1.6 * z.T.s, z.z, 10, 3, .6, .2, [.35, .6, .15]); } }
   else if (k === 2) { if (f[3] === 2) { banner('Wave ' + f[2] + ' cleared', 'Next wave in 10 seconds. Fix the planks!', 2.6); sfx('waveEnd'); } else { banner('Wave ' + f[2], f[3] ? 'The Stationmaster is coming…' : f[2] === 1 ? 'Here they come' : '', 2.6); sfx('wave'); } }
-  else if (k === 3) { const W = WINDOWS[f[2]]; if (W) { if (f[3]) { burst(PN, W.x, 1.4, W.z, 5, 1.5, .4, .15, FXC.wood); } else { burst(PN, W.x, 1.4, W.z, 8, 2.5, .6, .2, FXC.wood); sfx('tear', Math.hypot(W.x - CAM.x, W.z - CAM.z) < 14 ? .8 : .2); } } }
+  else if (k === 3) { const W = WINDOWS[f[2]]; if (W) { if (f[3]) { burst(PN, W.x, (W.y || 0) + 1.4, W.z, 5, 1.5, .4, .15, FXC.wood); } else { burst(PN, W.x, (W.y || 0) + 1.4, W.z, 8, 2.5, .6, .2, FXC.wood); sfx('tear', Math.hypot(W.x - CAM.x, W.z - CAM.z) < 14 ? .8 : .2); } } }
   else if (k === 4) { const D = DOORS[f[2]]; if (D && !D.open && G.net === 'client') openDoor(D); }
   else if (k === 5) { if (!local || !G.players.find(q => q.id === f[2] && q.isLocal)) sfx('buy', .3); }
   else if (k === 6) { if (G.net === 'client') { boomFx(f[2] / 10, f[3] / 10, f[4] / 10); sfx('boom', .6); } }
@@ -3084,17 +3615,17 @@ function playFx(f, local) {
 }
 
 /* ───────── online: the host sends the station, clients send themselves ───────── */
-const STZ = ['walk', 'atk', 'tear', 'climb', 'rise', 'die', 'idle'], CRST = ['idle', 'spin', 'show', 'close', 'chicken', 'fly', 'gone'];
+const STZ = ['walk', 'atk', 'tear', 'climb', 'rise', 'die', 'idle', 'scale'], CRST = ['idle', 'spin', 'show', 'close', 'chicken', 'fly', 'gone'];
 const packP = p => [Math.round(p.x * 100), Math.round(p.z * 100), Math.round(p.yaw * 100), Math.round((p.pitch || 0) * 100), Math.max(0, ANIMS.indexOf(p.anim)), Math.round((p.animK || 0) * 100), Math.round(p.hp), Math.round(p.maxhp), (p.down ? 1 : 0) | (p.dead ? 2 : 0) | (p.air ? 4 : 0) | (p.firing ? 8 : 0) | (p.sprint ? 16 : 0), p.ch, GUNS[gunOf(p).id].idx, Math.round(p.y * 100), gunOf(p).up ? 1 : 0];
 function unpackP(p, a) { p.tx = a[0] / 100; p.tz = a[1] / 100; p.tyaw = a[2] / 100; p.tpitch = a[3] / 100; p.animTarget = ANIMS[a[4]] || 'idle'; p.animKTarget = a[5] / 100; p.hp = a[6]; p.maxhp = a[7]; const f = a[8] | 0; p.down = !!(f & 1); p.dead = !!(f & 2); p.air = !!(f & 4); p.firing = !!(f & 8); p.sprint = !!(f & 16); p.gun = GUNIDS[a[10]] || 'pop'; p.gunUp = !!a[12]; p.guns = [{id: p.gun, mag: 1, res: 1, up: p.gunUp ? 1 : 0}]; pushSnap(p, p.tx, p.tz, p.tyaw, p.srcT); p.cur = 0; p.ty = (a[11] || 0) / 100; if (p.x === undefined || isNaN(p.x)) { p.x = p.tx; p.z = p.tz; } }
 let hostT = 0, slotPeers = [];
 const keyOfPlayer = p => p.remote ? p.peer : 'h' + p.id;
 function hostSnapshot() {
   const Z = [...G.zombies].sort((a, b) => Math.hypot(a.x - G.local.x, a.z - G.local.z) - Math.hypot(b.x - G.local.x, b.z - G.local.z)).slice(0, 34)
-    .map(z => [z.id, ZTYPES.indexOf(z.type), Math.round(z.x * 100), Math.round(z.z * 100), Math.round(z.yaw * 10), Math.round(clamp(z.hp / z.max) * 100), STZ.indexOf(z.st), (z.fast ? 1 : 0) | (z.frozen > 0 ? 2 : 0) | (z.inside ? 4 : 0) | (z.shock > 0 ? 8 : 0)]);
+    .map(z => [z.id, ZTYPES.indexOf(z.type), Math.round(z.x * 100), Math.round(z.z * 100), Math.round(z.yaw * 10), Math.round(clamp(z.hp / z.max) * 100), STZ.indexOf(z.st), (z.fast ? 1 : 0) | (z.frozen > 0 ? 2 : 0) | (z.inside ? 4 : 0) | (z.shock > 0 ? 8 : 0), Math.round((z.y || 0) * 10)]);
   const C = G.crate, owner = G.players.find(q => q.id === C.owner);
   const s = {w: G.wave, ph: ['pre', 'fight', 'break'].indexOf(G.phase), pt: Math.round(G.phaseT * 10), Z, pl: WINDOWS.map(W => W.planks).join(''), dr: DOORS.reduce((m, D, i) => m | (D.open ? 1 << i : 0), 0),
-    cr: [C.spot, CRST.indexOf(C.st), C.gun ? GUNS[C.gun].idx : -1, owner ? keyOfPlayer(owner) : '', Math.round(C.t * 10)], U: G.pups.map(u => [u.id, PUPIDS.indexOf(u.k), Math.round(u.x * 10), Math.round(u.z * 10), Math.round(u.t)]), db: Math.round(G.dbl), ik: Math.round(G.insta),
+    cr: [C.spot, CRST.indexOf(C.st), C.gun ? GUNS[C.gun].idx : -1, owner ? keyOfPlayer(owner) : '', Math.round(C.t * 10)], U: G.pups.map(u => [u.id, PUPIDS.indexOf(u.k), Math.round(u.x * 10), Math.round(u.z * 10), Math.round(u.t), Math.round((u.y || 0) * 10)]), db: Math.round(G.dbl), ik: Math.round(G.insta),
     P: G.players.filter(p => !p.remote).map(p => [p.id, ...packP(p), p.coins, p.isBot ? 1 : 0]), sl: slotPeers, q: ++SNAP.seq, t: Math.round(G.time * 1000),
     pe: slotPeers.map(pe => ECHO[pe] ? [ECHO[pe].pt, Math.round(performance.now() - ECHO[pe].at)] : 0), pg: slotPeers.map(pe => PING[pe] | 0),
     co: slotPeers.map(pe => { const p = G.players.find(q => q.remote && q.peer === pe); return p ? p.coins : 0; }),
@@ -3169,7 +3700,7 @@ function applySnapshot(s) {
   // the crate
   const C = G.crate, st = CRST[s.cr[1]] || 'idle'; if (st !== C.st) C.t = 0; C.spot = s.cr[0]; C.st = st; C.gun = s.cr[2] >= 0 ? GUNIDS[s.cr[2]] : null; C.owner = s.cr[3] && s.cr[3] === NET.myPeer ? G.local.id : -1;
   // drops
-  G.pups = s.U.map(u => ({id: u[0], k: PUPIDS[u[1]], x: u[2] / 10, z: u[3] / 10, t: u[4]}));
+  G.pups = s.U.map(u => ({id: u[0], k: PUPIDS[u[1]], x: u[2] / 10, z: u[3] / 10, t: u[4], y: (u[5] || 0) / 10}));
   // zombies
   const ids = new Set();
   for (const q of s.Z) {
@@ -3178,7 +3709,7 @@ function applySnapshot(s) {
     if (!z) { const T = ZT[type]; z = {id: q[0], type, T, x: q[2] / 100, z: q[3] / 100, y: 0, yaw: q[4] / 10, hp: 1, max: 1, st: STZ[q[6]] || 'walk', stT: 0, flash: 0, frozen: 0, shock: 0, ph: Math.random() * 6, spdNow: 0, wob: rr(-.2, .2), climbD: 1, skin: new THREE.Color(pick(T.skin)), cloth: new THREE.Color(pick(T.cloth)), scale: 1}; G.zombies.push(z); }
     z.tx = q[2] / 100; z.tz = q[3] / 100; z.tyaw = q[4] / 10; pushSnap(z, z.tx, z.tz, z.tyaw, s.t !== undefined ? s.t / 1000 : undefined); z.hp = q[5]; z.max = 100; z.predHp = undefined;
     const zs = STZ[q[6]] || 'walk'; if (zs !== z.st && z.st !== 'die') { z.st = zs; z.stT = 0; }
-    z.fast = !!(q[7] & 1); z.frozen = q[7] & 2 ? 1 : 0; z.inside = !!(q[7] & 4); z.shock = q[7] & 8 ? .3 : 0;
+    z.fast = !!(q[7] & 1); z.frozen = q[7] & 2 ? 1 : 0; z.inside = !!(q[7] & 4); z.shock = q[7] & 8 ? .3 : 0; z.ty = (q[8] || 0) / 10;
   }
   for (const z of G.zombies) if (!ids.has(z.id) && z.st !== 'die') { z.st = 'die'; z.stT = 0; }
   // host-side players (the host and its bots)
@@ -3205,6 +3736,7 @@ function clientStep(dt) {
   for (let i = G.zombies.length; i--;) {
     const z = G.zombies[i]; z.stT += dt; z.flash = Math.max(0, z.flash - dt * 6);
     if (z.st === 'die') { if (z.stT > 1.25) G.zombies.splice(i, 1); continue; }
+    if (z.ty !== undefined) { z.y = Math.abs(z.ty - (z.y || 0)) > 2.5 ? z.ty : damp(z.y || 0, z.ty, 14, dt); z.fy = z.ty; }
     if (z.tx !== undefined) { const ox = z.x, oz = z.z, sm = !window.DJ_OLDNET && sampleSnap(z, dt); if (sm) { z.x = sm.x; z.z = sm.z; z.yaw = dampAng(z.yaw, sm.yaw, 18, dt); } else { z.x = damp(z.x, z.tx, 10, dt); z.z = damp(z.z, z.tz, 10, dt); z.yaw = dampAng(z.yaw, z.tyaw, 10, dt); } z.spdNow = damp(z.spdNow, Math.hypot(z.x - ox, z.z - oz) / dt, 8, dt); if (window.__trackZ) window.__trackZ(z); }
     z.ph += dt * (z.fast ? 11 : 5.5) * clamp(z.spdNow / 1.2, .3, 1.4);
   }
@@ -3418,7 +3950,7 @@ function updateSky(dt) {
   compM.uniforms.night.value = K.night; downM.uniforms.thr.value = .95; compM.uniforms.warm.value = K.warm;
   // the light pool goes to the lamps nearest the camera
   const cx = camera.position.x, cz = camera.position.z, fl = .92 + Math.sin(skyU.time.value * 9) * .04;
-  for (const l of LAMPS) l.d2 = (l.x - cx) ** 2 + (l.z - cz) ** 2;
+  const cy = camera.position.y; for (const l of LAMPS) l.d2 = (l.x - cx) ** 2 + (l.z - cz) ** 2 + (l.y - cy) ** 2 * 2;
   LAMPS.sort((a, b) => a.d2 - b.d2);
   LPOOL.forEach((L, i) => { const s = LAMPS[i]; if (s) { L.position.set(s.x, s.y, s.z); L.intensity = 9 * fl; L.distance = 11; L.color.set(s.c); } else L.intensity = 0; });
 }
@@ -3451,7 +3983,7 @@ function poseWorld(dt) {
   for (const m of PUPPOOL) m.seen = false;
   for (const u of G.pups) {
     if (!u.m || !u.m.used || u.m.k !== u.k) { const old = PUPPOOL.find(q => q.uid === u.id); u.m = old || pupMesh(u.k); u.m.uid = u.id; }
-    u.m.seen = true; u.m.g.position.set(u.x, 1 + Math.sin(t * 3 + u.id) * .15, u.z); u.m.g.children[0].rotation.y = t * 2; u.m.ring.rotation.set(t * 1.3, t, 0); u.m.g.visible = u.t > 5 || Math.sin(t * 20) > 0;
+    u.m.seen = true; u.m.g.position.set(u.x, (u.y || 0) + 1 + Math.sin(t * 3 + u.id) * .15, u.z); u.m.g.children[0].rotation.y = t * 2; u.m.ring.rotation.set(t * 1.3, t, 0); u.m.g.visible = u.t > 5 || Math.sin(t * 20) > 0;
   }
   for (const m of PUPPOOL) if (m.used && !m.seen) pupFree(m);
 }
@@ -3499,7 +4031,7 @@ function frame(now) {
   } else IN.pressed.clear();
   if (G.mode === 'title' || G.mode === 'select' || G.mode === 'lobby' || G.mode === 'boot') {
     menuCamera(skyU.time.value); castVisible(true);
-    CAST.forEach((c, i) => { poseSurvivor(c, {id: i, speedNow: 0, anim: G.mode === 'select' && i === SEL.ch ? 'cheer' : 'idle', animK: 0, gun: CASTG[i], pitch: .05}, raw); c.root.scale.setScalar(G.mode === 'select' && i === SEL.ch ? 1.12 : 1); });
+    CAST.forEach((c, i) => { c.root.position.set(CAMO.x - 5 + i * 2, 0, CAMO.z - 1.6 - (i % 2) * .7); poseSurvivor(c, {id: i, speedNow: 0, anim: G.mode === 'select' && i === SEL.ch ? 'cheer' : 'idle', animK: 0, gun: CASTG[i], pitch: .05}, raw); c.root.scale.setScalar(G.mode === 'select' && i === SEL.ch ? 1.12 : 1); });
   } else if (!playing && G.local && !window.DJ_CAMLOCK) safely(stepCamera, raw);
   safely(updateSky, raw); safely(poseWorld, raw);
   stepParticles(PA, raw); stepParticles(PN, raw); stepLobs(raw); stepTracers(raw); stepFlashes(raw); stepFloats(raw);
@@ -3525,8 +4057,8 @@ setLoad(1);
 setTimeout(() => { G.mode = 'title'; screen('title'); STATS.readyMs = Math.round(performance.now()); tryUrlJoin(); }, 150);
 
 /* test hooks */
-window.DJ = {pingOf, KILN, UPNAME, UPCOL, TRACERS, gunName, LOOKS, chooseMap, MAPLIST, HAZ, hazardAt, get map() { return CUR.id; }, G, NET, Q, IN, STATS, FT, CAM, GUNS, ZT, WINDOWS, DOORS, RACKS, DRINKS, CRATE_SPOTS, NAV, renderer, scene, camera, press, release, simulate, newRun, setQuality, applyAct, spawnZombie, startHostRun, joinWith, openLobby, endRun, hostSnapshot, areaOpen, openDoor, receive, give, useTargetOf, rayWalls, collide,
-  teleport(x, z) { const p = G.local; p.x = x; p.z = z; }, killAll() { for (const z of G.zombies) killZombie(z, null, 0); }, coins(n) { G.local.coins += n; }, ready: true};
+window.DJ = {pingOf, KILN, UPNAME, UPCOL, TRACERS, gunName, LOOKS, chooseMap, MAPLIST, HAZ, hazardAt, get map() { return CUR.id; }, G, NET, Q, IN, STATS, FT, CAM, GUNS, ZT, WINDOWS, DOORS, RACKS, DRINKS, CRATE_SPOTS, NAV, LAYOUTS, FLOORS, RAMPS, STALLS, standY, layerOf, renderer, scene, camera, press, release, simulate, newRun, setQuality, applyAct, spawnZombie, startHostRun, joinWith, openLobby, endRun, hostSnapshot, areaOpen, openDoor, receive, give, useTargetOf, rayWalls, collide,
+  openDoor, rebuildNav, navField, areaAt, rayWalls, navIdx, navDir, navNear, teleport(x, z, y = 0) { const p = G.local; p.x = x; p.z = z; p.fy = p.y = y; }, wallDist3, rayZombies, rampAt, floorAt, SLABS, explode, killAll() { for (const z of G.zombies) killZombie(z, null, 0); }, coins(n) { G.local.coins += n; }, ready: true};
 
 </script>
 </body>

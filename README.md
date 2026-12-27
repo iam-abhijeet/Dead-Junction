@@ -13,17 +13,46 @@ Invite links look like `https://iam-abhijeet.github.io/Dead-Junction/?join=ABCD`
 
 ## Maps
 
-Every map has the same four rooms and three barricaded doors, so a strategy that works on one works on all, but each has its own look, cover, lights, sky, weather and hazard.
+There are 10 maps: 5 looks, each with 2 layouts. Pick one on the solo screen, or in the lobby when you host (friends get the host's map). The game remembers your last map.
 
-| Map | Kind | Rooms (start → doors) | Special |
-|---|---|---|---|
-| Dead Junction | Railway | Platform 1 → Ticket Hall, Signal Yard, Engine Shed | The original night station |
-| Neon Bazaar | City | Bus Stop → Night Market, Rickshaw Stand, Bus Depot | Neon signs, rain, a ferris wheel on the skyline |
-| Vine Temple | Jungle | River Camp → Idol Hall, Vine Garden, Serpent Shrine | Mud pools slow you down, fireflies |
-| Ember Forge | Lava | Loading Dock → Control Room, Slag Yard, Smelter | Lava pools burn you, embers in the air |
-| Frostbite Depot | Ice | Snow Gate → Warm Cabin, Ice Field, Frozen Hangar | The Ice Field is slippery, falling snow |
+### The looks
 
-Pick the map on the solo screen, or in the lobby when you host (friends get the host's map). The game remembers your last map.
+| Look | Feel |
+|---|---|
+| Dead Junction | The original night railway station, dusty and warm |
+| Neon Bazaar | Neon signs, rain, a ferris wheel on the skyline |
+| Vine Temple | Jungle stone, mud pools that slow you down, fireflies |
+| Ember Forge | Lava pools that burn you, embers in the air |
+| Frostbite Depot | Falling snow, a slippery ice patch |
+
+### Station layout (5 maps: Dead Junction, Neon Bazaar, Vine Temple, Ember Forge, Frostbite Depot)
+
+| Area | Opens with |
+|---|---|
+| Start platform | Open from the start |
+| 3 station rooms (for example Ticket Hall, Signal Yard, Engine Shed) | Barricaded doors, coins to clear |
+| **Old Quarter** (new in v4) | A 1500-coin door in the west wall of the first room (the Ticket Hall on Dead Junction) |
+
+The Old Quarter is an abandoned street with an **old hotel you can go into and up**: stairs inside, an upper floor with a gun rack and a drink stall, look-out windows, and zombies that climb the outside wall to the upstairs window or come up the stairs after you. Next to it is a **single-storey godown** with crates for cover and a drink stall. Old cars stand around as cover.
+
+### Abandoned City layout (5 maps: Ghost Town, Neon Downtown, Jungle City, Ash City, Frozen City)
+
+| Area | Opens with |
+|---|---|
+| Main Street (start) | Open from the start |
+| Fountain Plaza | 750 coins |
+| Old Hotel and its yard (2 floors, stairs, upstairs window) | 1000 coins |
+| Old Godown (single storey, crates) | 1250 coins |
+| Garage (Turbo Kiln is here) | 1250 coins |
+
+Wrecked cars all over the street work as cover, like crate stacks. The tall coloured blocks around the edge, with balconies, awnings and water tanks, are for the view only.
+
+### Buildings and floors
+
+- Walk up and down the stairs smoothly; no jumping needed.
+- Floors and roofs stop bullets, blasts and zombie swipes between levels.
+- Zombies follow you upstairs by the stairs, and some climb the wall to the upstairs window.
+- Upstairs you can't use the Magic Crate, the Turbo Kiln or doors; go down for those.
 
 ## Survivors
 
@@ -114,4 +143,4 @@ GitHub Pages serves this repo from the `main` branch, root folder: Settings → 
 
 ## Tested
 
-Each version goes through a team pass before it is published: storyboard, design, build, tester (laptop and phone), 20 full bot matches across the maps including 4-player and 6-player host/join, a benchmark, a graphics check, a review and a final approval.
+Each version goes through a team pass (v4 added a stairs and floors test and a check that every spot on every map can be reached) before it is published: storyboard, design, build, tester (laptop and phone), 20 full bot matches across the maps including 4-player and 6-player host/join, a benchmark, a graphics check, a review and a final approval.
