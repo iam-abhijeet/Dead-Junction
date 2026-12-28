@@ -443,6 +443,9 @@ const SOFT_FN = `
   return mix(1.,mix(s,1.,smoothstep(.42,.5,edge)),shadowIntensity); // no hard line where the shadow picture ends
  }
 `;
+// a point whose normal has no length must not turn into a broken colour (one such dot in the mirror picture makes black specks on wet road and ice): it faces the eye instead
+{ const C = THREE.ShaderChunk, fix = (k, a, b) => { if (!C[k].includes(a)) console.error('shader text changed: ' + k); C[k] = C[k].replace(a, b); };
+  fix('normal_vertex', 'normalize( transformedNormal )', 'normalize( transformedNormal + vec3( 0., 0., 1e-5 ) )'); fix('normal_fragment_begin', 'normalize( vNormal )', 'normalize( vNormal + vec3( 0., 0., 1e-5 ) )'); }
 { const C = THREE.ShaderChunk, k = 'shadowmap_pars_fragment', a = C[k].indexOf('float getShadow('), b = C[k].indexOf('vec2 cubeToUV('); C[k] = C[k].slice(0, a) + SOFT_FN + C[k].slice(b);
   C.lights_fragment_begin = `
 #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
@@ -2423,7 +2426,7 @@ function makeAvatar(look) {
     const k = av.chunky ? 1.13 : 1; P(ft, SHOE.up, look.shoe, 0, 0, 0, k, 1.03, k); if (av.chunky) for (const q of [-1, 1]) P(ft, S(.05, 14, 10), av.chunky, q * .062, .012, .02, .35, .6, 1.5); P(ft, SHOE.sole, new THREE.Color(look.shoe).lerp(new THREE.Color(0xe8e4da), .6), 0, 0, 0, k, 1.03, k); P(ft, SHOE.lace, new THREE.Color(look.shoe).lerp(new THREE.Color(0x1a1a1e), av.chunky ? .2 : .6), 0, 0, 0, k, 1.03, k);
   }
   if (av.jeans) for (const s of [-1, 1]) { const lg = s < 0 ? 'legL' : 'legR'; P(lg, S(.06, 16, 12), new THREE.Color(look.pants).lerp(new THREE.Color(0xa8c0e0), .3), 0, -.11, .066, .8, 1.5, .62); if (s === av.jeans) { P(lg, S(.03, 14, 10), look.skin, 0, -.235, .071, 1.1, .5, .75); for (const y of [-.224, -.236, -.248]) P(lg, CAP(.0035, .06, 6), 0xe4eaf2, 0, y, .094, 1, 1, 1, 0, 0, Math.PI / 2 + y); } }
-  // guns, knife, meshes per joint and the ring: as in makeSurvivor
+  // guns, knife, meshes per joint: as in makeSurvivor
   const guns = {};
   for (const id of Object.keys(GUNGEO)) { const m = new THREE.Mesh(GUNGEO[id], CLAYV); m.userData.moves = true; useLow(m, 12); m.castShadow = true; m.visible = false; m.position.set(0, -.04, .02); m.rotation.x = Math.PI / 2; J.handR.add(m); guns[id] = m; }
   const knife = new THREE.Mesh(KNIFEGEO, CLAYV); knife.visible = false; knife.rotation.x = Math.PI / 2; J.handL.add(knife);
@@ -2435,9 +2438,7 @@ function makeAvatar(look) {
   M(new THREE.TorusGeometry(1, .16, 10, 40).scale(MW, .058, .062), new THREE.Color(look.skin).lerp(new THREE.Color(0xc0505a), .5), 0, -.05, mz + .004);
   const mm = new THREE.Mesh(merge(om), CLAYV); mm.userData.moves = true; mm.position.y = my; mm.visible = false; J.head.add(mm); J.mouth = mm;
   const mouth = k => { mm.visible = k > .02; mm.scale.set(.85 + .15 * k, Math.max(.02, k), 1); };
-  const ring = new THREE.Mesh(new THREE.RingGeometry(.5, .6, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .55, depthWrite: false}));
-  ring.position.y = .04; root.add(ring);
-  return {root, J, guns, knife, ring, blinkT: 2, walk: 0, mouth};
+  return {root, J, guns, knife, blinkT: 2, walk: 0, mouth};
 }
 function makeSurvivor(look) {
   if (look.av) return makeAvatar(look);
@@ -2523,10 +2524,7 @@ function makeSurvivor(look) {
   // meshes per joint
   for (const [k, list] of Object.entries(parts)) if (list.length) { const m = new THREE.Mesh(withLow(merge(list), .035, list), CLAYV); m.userData.moves = true; useLow(m, 15); m.castShadow = true; m.receiveShadow = true; J[k].add(m); }
   const em = new THREE.Mesh(merge(eyes), EYEM); J.head.add(em); J.face = em;
-  // a ring of the player's colour under them
-  const ring = new THREE.Mesh(new THREE.RingGeometry(.5, .6, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .55, depthWrite: false}));
-  ring.position.y = .04; root.add(ring);
-  return {root, J, guns, knife, ring, blinkT: 2, walk: 0};
+  return {root, J, guns, knife, blinkT: 2, walk: 0};
 }
 
 // pose a survivor from its state. aiming: arms forward along the gun, torso follows the look pitch
@@ -4341,7 +4339,7 @@ function makePlayer(o) {
     useT: 0, useKey: '', repairT: 0, speedNow: 0, stats: {kills: 0, heads: 0, downs: 0, revives: 0, earned: 0, repairs: 0}, color: PCOLS[(o.slot || 0) % PCOLS.length]}, o);
   if (lookOf(p) === 'dev') p.bombs = 4;
   p.maxhp = maxHpOf(p); p.hp = p.maxhp;
-  p.C = makeSurvivor(look); p.C.ring.material = p.C.ring.material.clone(); p.C.ring.material.color.set(p.color);
+  p.C = makeSurvivor(look);
   scene.add(p.C.root);
   G.players.push(p);
   return p;
@@ -5070,7 +5068,7 @@ const COINPOP = {v: 0, t: 0};
 function coinPop(v) { COINPOP.v += v; COINPOP.t = 1.2; }
 
 /* menu cast: the four friends on the platform, guns up */
-const CAST = LOOKS.map((L, i) => { const c = makeSurvivor(L); c.root.position.set(-3 + i * 2, 0, -1.6 - (i % 2) * .7); c.root.rotation.y = (i - 1.5) * -.22; c.ring.visible = false; scene.add(c.root); return c; });
+const CAST = LOOKS.map((L, i) => { const c = makeSurvivor(L); c.root.position.set(-3 + i * 2, 0, -1.6 - (i % 2) * .7); c.root.rotation.y = (i - 1.5) * -.22; scene.add(c.root); return c; });
 const CASTG = ['buzz', 'thunder', 'ranger', 'spark'];
 function castVisible(v) { for (const c of CAST) c.root.visible = v; }
 
@@ -5701,7 +5699,7 @@ const _cv = V3();
 function poseWorld(dt) {
   const t = skyU.time.value;
   stepViewModel(dt);
-  for (const p of G.players) { p.C.root.position.set(p.x, p.y, p.z); p.C.root.rotation.y = p.yaw; p.gun = gunOf(p).id; p.gunUp = !!gunOf(p).up; poseSurvivor(p.C, p, dt); p.C.ring.visible = G.players.length > 1 && !p.dead; p.C.root.visible = !p.dead; }
+  for (const p of G.players) { p.C.root.position.set(p.x, p.y, p.z); p.C.root.rotation.y = p.yaw; p.gun = gunOf(p).id; p.gunUp = !!gunOf(p).up; poseSurvivor(p.C, p, dt); p.C.root.visible = !p.dead; }
   if (G.local && G.local.C) { const L0 = G.local, fp = FPV() && !L0.down && !L0.dead && G.mode === 'play'; L0.C.root.visible = !fp; if (fp) for (const p of G.players) if (p !== L0 && Math.hypot(p.x - L0.x, p.z - L0.z) < .62 && Math.abs(p.y - L0.y) < 1.2) p.C.root.visible = false; } // a friend standing inside your eyes would be cut open by the camera
   CONT.i = 0;
   for (const p of G.players) if (!p.dead) { p.C.root.updateMatrixWorld(true); const F = floorAt(p.x, p.z, p.y + .1), fy = F ? F.y : 0; contactBody(p.x, p.down ? p.y : Math.min(fy, p.y), p.z, p.down ? 1.3 : 1, p.yaw, Math.max(0, p.y - fy), [p.C.J.footL, p.C.J.footR], -.04, .05); }

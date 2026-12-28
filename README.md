@@ -199,6 +199,8 @@ Everything is drawn in code: no downloaded pictures or models except the six sma
 - **Motion blur (new in v8):** the street smears while you sprint, fall or whip the camera round. Players, zombies and guns stay sharp. Turn it on or off with the Blur switch on the title screen and in the pause menu
 - **Color grade (new in v8):** a film-style final pass with its own colours for each look, soft blacks, gentle highlights and fine grain
 
+v8.1 removes the coloured circles under players and bots, and fixes small black specks on wet road and ice.
+
 No ray tracing is used.
 
 ## Performance
