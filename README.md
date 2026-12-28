@@ -146,7 +146,7 @@ Each of the 6 survivors talks in English in a voice of their own, with their own
 
 - Guns reload by themselves when the magazine runs empty (you can still reload early).
 - Waves never stop. Every 5th wave the giant Stationmaster comes.
-- Down? A friend holds Use next to you to help you up. Everyone down means game over.
+- Down? You sit on the ground and wave for help. A friend holds Use next to you to help you up. Everyone down means game over.
 
 ## Controls
 
