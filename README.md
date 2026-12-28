@@ -13,7 +13,7 @@ Invite links look like `https://iam-abhijeet.github.io/Dead-Junction/?join=ABCD`
 
 ## Maps
 
-There are 11 maps: 5 looks, each with 2 layouts, plus the Neon Tower. Pick one on the solo screen, or in the lobby when you host (friends get the host's map). The game remembers your last map.
+There are 11 maps: 5 looks, each with 2 layouts, plus the Neon Tower. Since v6 every map is about half as big again: each one has a new East Street with the East Block, a three floor building you can go into (see below). Pick one on the solo screen, or in the lobby when you host (friends get the host's map). The game remembers your last map.
 
 ### The looks
 
@@ -61,6 +61,19 @@ One tall abandoned building in an old square, in the neon look.
 
 Every floor has windows you can jump out of. Zombies climb the outside walls to some first and second floor windows, and follow you up the stairs all the way to the roof. Cars in the square, a fountain and a reception counter give cover.
 
+### East Street and the East Block (new in v6, on every map)
+
+Every map grows east. A 1750-coin barricade in the old east wall (in the Signal Yard on the station maps, at the east end of Main Street on the city maps, on the east side of the Old Square on the Neon Tower) opens the **East Street**: a 42 m wide street with wrecked cars for cover, lamps, and broken shop fronts zombies climb through. In the middle stands the **East Block**:
+
+| Area | Opens with |
+|---|---|
+| East Street and the East Block lobby | 1750-coin barricade in the old east wall |
+| East Block 1st floor | 1000-coin door at the foot of the first stairs |
+| East Block 2nd floor | 1250-coin door at the foot of the second stairs |
+| East Block roof | 1500-coin door at the foot of the third stairs |
+
+Inside: a Ranger rifle rack in the lobby, a Nimbu Dash stall on the 1st floor, a Longshot rack on the 2nd floor. Every floor has windows to jump out of and drainpipes to climb back in; zombies climb the outside walls to some upstairs windows.
+
 ### Buildings and floors
 
 - Walk up and down the stairs smoothly; no jumping needed.
@@ -79,6 +92,31 @@ Every floor has windows you can jump out of. Zombies climb the outside walls to 
 | Kiko | The Gunner | Reloads 30% faster, 25% more spare ammo |
 | Zoya | The Medic | Helps friends up twice as fast, heals sooner after a hit |
 | Dev | The Blaster | Carries 2 more sutli bombs, and they hit 50% harder |
+
+## Zombie types
+
+| Zombie | From wave | What it does |
+|---|---|---|
+| Walker, Runner | 1 | The usual; more of them run in later waves |
+| Brute | later waves | Big and slow, hits hard |
+| **Blaze** (orange, flames) | 4 | Its hit sets you on fire for 2 seconds. When it dies it bursts (hurts survivors within 2.5 m) and leaves a fire patch for 4.5 seconds |
+| **Toxic** (green, acid drips) | 5 | Its hit splashes acid that eats at you for 3 seconds. When it dies it leaves an acid puddle for 6.5 seconds |
+| **Volt** (blue, sparks) | 7 | Fast; its hit gives an extra shock. When it dies it shocks survivors within 3 m and stuns every zombie within 3.5 m for 1.5 seconds |
+| The Stationmaster (boss) | every 5th wave | Big health bar, worth 500 coins |
+
+Step out of fire and acid quickly; bots do it too.
+
+## Voices (new in v6)
+
+Each of the 6 survivors talks in English in a voice of their own, with their own lines: when a wave starts or ends, on reloads, kill streaks and headshots, when they go down, help someone up or get helped up, at the Magic Crate, a drink stall or the Turbo Kiln, when a door opens, when they jump out of a window, when they're on fire or hit by acid, and when they run out of ammo. Lines are short and spaced out so they never talk over each other, and survivors far away are quieter or silent.
+
+- The game uses your device's own speech voices and picks the smoothest English ones it has (the Natural, Neural, Enhanced or Premium voices where the device has them), a different one for each survivor where the device has enough; each survivor also has their own pitch and speed.
+- **Voices On/Off:** on the title screen and in the pause menu.
+- Phones start speaking after your first tap on Start. On iPhone, Enhanced voices can be downloaded in Settings → Accessibility → Spoken Content → Voices → English.
+
+## First person (new in v6)
+
+**View: Third person / First person** on the title screen and in the pause menu (C on a keyboard switches it during play). In first person the camera sits at your survivor's eyes, your own body is hidden and you see your gun and hands in front; aiming zooms in. When you go down the camera moves out so you can see who comes to help.
 
 ## How it plays
 
@@ -126,6 +164,7 @@ All controls can be changed in **Controls** (on the title screen and in the paus
 | Knife | V | B | ○ | Knife |
 | Sutli bomb | G | RB | R1 | Bomb |
 | Pause | P or Esc | Menu | Options | II |
+| First or third person | C | (pause menu) | (pause menu) | (pause menu) |
 
 - **Touch screen:** press Move buttons, drag every button where you want it, then Done. Sideways and upright each keep their own layout. You can also change button size, how see-through they are, look speed, and whether the move stick follows your thumb or stays in one place.
 - **Keyboard and mouse:** click an action, then press the key or mouse button you want. Taking a key that is already in use swaps the two. Mouse speed and flip up/down are there too.
@@ -164,4 +203,4 @@ GitHub Pages serves this repo from the `main` branch, root folder: Settings → 
 
 ## Tested
 
-Each version goes through a team pass (v4 added a stairs and floors test and a check that every spot on every map can be reached) before it is published: storyboard, design, build, tester (laptop and phone), 20 full bot matches across the maps including 4-player and 6-player host/join, a benchmark, a graphics check, a review and a final approval.
+Each version goes through a team pass (v4 added a stairs and floors test and a check that every spot on every map can be reached; v6 ran the whole pass 5 full rounds of 21 test suites, see REPORT.md in the project, and adds voice, first person and zombie type tests) before it is published: storyboard, design, build, tester (laptop and phone), 20 full bot matches across the maps including 4-player and 6-player host/join, a benchmark, a graphics check, a review and a final approval.

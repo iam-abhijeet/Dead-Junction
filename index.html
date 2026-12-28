@@ -33,6 +33,7 @@ h1,h2,h3{font-family:'Baloo 2',Nunito,system-ui,sans-serif;margin:0;line-height:
 .soft{min-height:48px;padding:0 20px;border-radius:26px;background:#ffffff1f;box-shadow:inset 0 0 0 2px #ffffff22}
 .soft:hover{background:#ffffff2e}
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.segrow{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px}
 .seg{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;font-size:14px;color:var(--dim)}
 .seg button{min-height:40px;padding:0 14px;border-radius:20px;background:#ffffff18;font-size:14px}
 .seg button[aria-pressed=true]{background:var(--gold);color:#4a2200}
@@ -170,6 +171,8 @@ body.showhome #stickHome,body.editing #stickHome{display:block}body.editing #sti
   <div class="row"><button class="soft" id="hostBtn">Host game</button><button class="soft" id="joinBtn">Join game</button><button class="soft" id="howBtn">How to play</button><button class="soft" id="ctlBtn">Controls</button><button class="soft fsBtn" id="fsBtn">Full screen</button></div>
   <p class="note" id="netNote">Checking whether online play is available here…</p>
   <div class="seg" id="qualSeg">Quality <button data-q="auto" aria-pressed="true">Auto</button><button data-q="2">High</button><button data-q="1">Medium</button><button data-q="0">Low</button></div>
+  <div class="seg" id="viewSeg">View <button data-w="tp">Third person</button><button data-w="fp">First person</button></div>
+  <div class="seg" id="voiceSeg">Voices <button data-v="0">Off</button><button data-v="1">On</button></div>
   <div class="seg" id="fpsSeg">FPS counter <button data-f="0">Off</button><button data-f="1">On</button></div>
 </div></div>
 
@@ -198,6 +201,9 @@ body.showhome #stickHome,body.editing #stickHome{display:block}body.editing #sti
   <p class="note" style="max-width:none;margin-bottom:10px">Zombies climb in through the boarded windows. Shoot them: every hit and every kill gives you coins (headshots give more). Stand at a window and hold Use to nail the planks back. Spend your coins on guns from the wall racks, on doors to new areas, on drinks at the stalls, or at the Magic Crate for a random gun (the crate sits in one of two spots and moves when the rubber chicken pops out). Waves never stop; every fifth wave the Stationmaster comes. If you go down, a friend can hold Use next to you to help you up. In the last room the Turbo Kiln bakes the gun in your hands into a stronger one for 5000 coins: more damage, a bigger magazine and violet shots.</p>
   <div class="keys" id="howKeys"><span><b>WASD</b> move, <b>Shift</b> sprint</span><span><b>Mouse</b> look (click to lock)</span><span><b>Left click</b> shoot, <b>right</b> aim</span><span><b>Space</b> jump</span><span><b>R</b> reload, <b>Q / wheel</b> swap gun</span><span><b>E</b> hold to use, buy, repair, help up</span><span><b>V</b> kukri knife</span><span><b>G</b> sutli bomb</span><span><b>P / Esc</b> pause</span><span><b>Gamepad</b> works too</span></div>
   <p class="note" style="max-width:none;margin-top:8px">Buildings: windows without planks are building windows. Face one and press Jump to climb out (from upstairs you drop to the ground safely). Jump at the drainpipe beside an upstairs window to climb back in. Zombies can't use them.</p>
+  <p class="note" style="max-width:none;margin-top:8px">Every map now has an East Street through a barricade in the east wall, with the East Block: three floors and a roof, doors at each stair.</p>
+  <p class="note" style="max-width:none;margin-top:8px">Special zombies: from wave 4 the orange Blaze sets you on fire and bursts into flames when it dies; from wave 5 the green Toxic splashes acid and leaves a puddle; from wave 7 the blue Volt shocks you, and its death stuns zombies around it. Step out of fire and acid quickly.</p>
+  <p class="note" style="max-width:none;margin-top:8px">View: third person or first person, in Settings on the title screen or the pause menu (C on a keyboard). Voices: each survivor talks in their own voice; switch them off there too.</p>
   <p class="note" style="max-width:none;margin-top:8px">Phone: left thumb moves (push far to sprint), drag the right side to look. Drag on the Fire button to look while shooting. Buttons for jump, reload, swap, use, knife and bomb.</p>
 </div>
 
@@ -256,8 +262,10 @@ body.showhome #stickHome,body.editing #stickHome{display:block}body.editing #sti
 <div id="fsTip" class="screen shade hide" style="z-index:30"><div class="card"><h2 style="font-size:30px">Full screen on iPhone</h2><p class="tag">Safari on iPhone always keeps its own bar, so a web page can't fill the whole screen there. To play in true full screen:</p><ol class="tag" style="text-align:left;margin:0;padding-left:22px"><li>Tap the Share button in Safari</li><li>Tap <b>Add to Home Screen</b></li><li>Open Dead Junction from your Home Screen</li></ol><p class="note">It then opens with no bars, sideways or upright. Invite links still work: open the link once in Safari, then add it.</p><button class="big" id="fsTipOk">Got it</button></div></div>
 <div id="pause" class="screen shade hide"><div class="card"><h2 style="font-size:40px">Paused</h2><button class="big" id="resume">Resume</button>
   <div class="seg" id="qualSeg2">Quality <button data-q="auto">Auto</button><button data-q="2">High</button><button data-q="1">Medium</button><button data-q="0">Low</button></div>
-  <div class="seg" id="fpsSeg2">FPS counter <button data-f="0">Off</button><button data-f="1">On</button></div>
-  <div class="seg" id="sensSeg">Look speed <button data-v=".6">Slow</button><button data-v="1" aria-pressed="true">Normal</button><button data-v="1.5">Fast</button></div>
+  <div class="segrow"><div class="seg" id="viewSeg2">View <button data-w="tp">Third person</button><button data-w="fp">First person</button></div>
+  <div class="seg" id="voiceSeg2">Voices <button data-v="0">Off</button><button data-v="1">On</button></div></div>
+  <div class="segrow"><div class="seg" id="fpsSeg2">FPS <button data-f="0">Off</button><button data-f="1">On</button></div>
+  <div class="seg" id="sensSeg">Look speed <button data-v=".6">Slow</button><button data-v="1" aria-pressed="true">Normal</button><button data-v="1.5">Fast</button></div></div>
   <p class="note" id="pauseNote"></p><div class="row"><button class="soft" id="ctlBtn2">Controls</button><button class="soft fsBtn" id="fsBtn2">Full screen</button><button class="soft" id="quit">Quit to menu</button></div></div></div>
 
 <div id="results" class="screen shade hide"><div class="card"><div class="logo" id="resT" style="font-size:clamp(40px,8vw,72px)">Overrun</div><p class="tag" id="resS"></p>
@@ -576,6 +584,7 @@ let STYLE = {}, BUILDING = false;
 /* ───────── colliders: capsules (a segment with a radius), bucketed in a grid ───────── */
 const CG = 4, colGrid = new Map(), cKey = (i, j) => (i + 500) * 1000 + (j + 500), COLS = [];
 function addCol(o) {
+  if (SHX || SHZ) { o.x1 += SHX; o.x2 += SHX; o.z1 += SHZ; o.z2 += SHZ; }
   o.minx = Math.min(o.x1, o.x2) - o.r; o.maxx = Math.max(o.x1, o.x2) + o.r; o.minz = Math.min(o.z1, o.z2) - o.r; o.maxz = Math.max(o.z1, o.z2) + o.r; o.cells = []; o.on = o.on ?? true; o.h = o.h ?? 3; o.y0 = o.y0 ?? 0; if (BUILDING) o.wld = 1;
   for (let i = Math.floor(o.minx / CG); i <= Math.floor(o.maxx / CG); i++) for (let j = Math.floor(o.minz / CG); j <= Math.floor(o.maxz / CG); j++) { const k = cKey(i, j); if (!colGrid.has(k)) colGrid.set(k, []); colGrid.get(k).push(o); o.cells.push(k); }
   COLS.push(o); return o;
@@ -583,7 +592,9 @@ function addCol(o) {
 const capC = (x, z, r, h = 3, extra = {}) => addCol({x1: x, z1: z, x2: x, z2: z, r, h, y0: LIFT, ...extra});
 const capS = (x1, z1, x2, z2, r, h = 3, extra = {}) => addCol({x1, z1, x2, z2, r, h, y0: LIFT, ...extra});
 // things built on an upper floor sit LIFT metres up
-let LIFT = 0;
+let LIFT = 0, SHX = 0, SHZ = 0;
+// far scenery only outside the play area (maps grow)
+const ringFree = (x, z) => x < BOUNDS.x0 - 5 || x > BOUNDS.x1 + 5 || z < BOUNDS.z0 - 5 || z > BOUNDS.z1 + 5;
 const _seen = new Set();
 function nearCols(x0, z0, x1, z1, fn) {
   _seen.clear();
@@ -903,7 +914,7 @@ function buildSlots(M) {
   T.engine(); capS(3.6, 27, 16, 27, 1.7, 4);
   SPOTS.lamps.forEach(([x, z], i) => lamp(x, z, M, i));
   T.behind();
-  for (const [x, z, i] of RING) T.far(x, z, i);
+  for (const [x, z, i] of RING) if (ringFree(x, z)) T.far(x, z, i);
   T.landmark();
   if (T.extras) T.extras();
   for (const h of HAZ) M.hazard(h);
@@ -927,22 +938,24 @@ function buildWorld(id) {
   applyLayout(LAYOUTS[M.layout || 'station']);
   disposeGroup(WGROUP); clearWorldCols();
   WINDOWS.length = 0; LAMPS.length = 0; DOORMESH.length = 0; HAZ.length = 0; WL.length = 0; PL.length = 0; GLOW.length = 0;
-  CUR = M; layStyles(M); STYLE = M.style;
-  for (const k of Object.keys(AREAS)) AREAS[k].name = M.areas[k] || k;
+  CUR = M; staticMesh = glowMesh = null; layStyles(M); STYLE = M.style;
+  for (const k of Object.keys(AREAS)) AREAS[k].name = M.areas[k] || ANNEXNAMES[k] || k;
   for (const D of DOORS) D.name = AREAS[D.to].name;
   (M.haz || []).forEach((h, i) => { const sp = LAY.hazSpots && LAY.hazSpots[i]; HAZ.push(sp ? {...h, x: sp[0], z: sp[1]} : {...h}); });
   BUILDING = true;
-  try { if (LAY.id === 'station') { buildSlots(M); buildQuarter(M); } else if (LAY.id === 'tower') { buildTower(M); for (const h of HAZ) M.hazard(h); buildRuns(M); } else { buildCity(M); for (const h of HAZ) M.hazard(h); buildRuns(M); } buildFixtures(); } finally { BUILDING = false; }
+  try { if (LAY.id === 'station') { buildSlots(M); buildQuarter(M); } else if (LAY.id === 'tower') { buildTower(M); for (const h of HAZ) M.hazard(h); buildRuns(M); } else { buildCity(M); for (const h of HAZ) M.hazard(h); buildRuns(M); } if (LAY.annex) buildAnnex(M); buildFixtures(); } finally { BUILDING = false; }
   paintGround(M);
-  staticMesh = new THREE.Mesh(merge([...WL, ...PL]), CLAYP); staticMesh.castShadow = staticMesh.receiveShadow = true; WGROUP.add(staticMesh);
-  if (GLOW.length) { glowMesh = new THREE.Mesh(merge(GLOW), glowMat); WGROUP.add(glowMesh); }
+  // the maps are big now: the static world is merged in parts 30 by 22 m, so the parts out of view (and out of the shadow's reach) are skipped
+  const bands = (list) => { const out = new Map(); for (const g of list) { if (!g.boundingBox) g.computeBoundingBox(); const bb = g.boundingBox, k = Math.floor(((bb.min.x + bb.max.x) / 2 - BOUNDS.x0) / 30) * 10 + Math.floor(((bb.min.z + bb.max.z) / 2 - BOUNDS.z0) / 22); if (!out.has(k)) out.set(k, []); out.get(k).push(g); } return [...out.values()]; };
+  for (const part of bands([...WL, ...PL])) { const m = new THREE.Mesh(merge(part), CLAYP); m.castShadow = m.receiveShadow = true; WGROUP.add(m); staticMesh = staticMesh || m; }
+  if (GLOW.length) for (const part of bands(GLOW)) { const m = new THREE.Mesh(merge(part), glowMat); WGROUP.add(m); glowMesh = glowMesh || m; }
   WL.length = 0; PL.length = 0; GLOW.length = 0;
   if (typeof rebuildNav === 'function' && NAV.block) rebuildNav();
   return M;
 }
 
 /* planks on the windows: one instanced mesh for all of them */
-const plankIM = new THREE.InstancedMesh(merge([tint(CAP(.11, 2.1, 8), 0xa47444, 0, 0, 0, 1, 1, .6, 0, 0, Math.PI / 2), tint(S(.06, 6, 4), 0x3a3a3a, -.8, 0, .08), tint(S(.06, 6, 4), 0x3a3a3a, .8, 0, .08)]), CLAYP, 6 * 40);
+const plankIM = new THREE.InstancedMesh(merge([tint(CAP(.11, 2.1, 8), 0xa47444, 0, 0, 0, 1, 1, .6, 0, 0, Math.PI / 2), tint(S(.06, 6, 4), 0x3a3a3a, -.8, 0, .08), tint(S(.06, 6, 4), 0x3a3a3a, .8, 0, .08)]), CLAYP, 6 * 64);
 plankIM.castShadow = true; plankIM.frustumCulled = false; scene.add(plankIM);
 const PLANK_POSE = [[.95, .08], [1.35, -.12], [1.75, .1], [2.15, -.08], [1.15, .5], [1.95, -.45]];
 function drawPlanks(t) {
@@ -954,7 +967,7 @@ function drawPlanks(t) {
       _q.setFromEuler(_e.set(0, yaw, r + wob)); _m4.compose(_v.set(W.x + W.nx * .18, y + W.y, W.z + W.nz * .18), _q, _s.set(1, 1, 1)); plankIM.setMatrixAt(n++, _m4);
     }
   }
-  plankIM.count = Math.min(n, 6 * 40); plankIM.instanceMatrix.needsUpdate = true;
+  plankIM.count = Math.min(n, 6 * 64); plankIM.instanceMatrix.needsUpdate = true;
 }
 const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = V3(), _s = V3();
 
@@ -970,7 +983,7 @@ const navIdx = (x, z, L = 0) => { const i = Math.floor(x - NAV.x0), j = Math.flo
 // the layer and cell an entity is on
 const navAt = e => navIdx(e.x, e.z, layerOf(e.x, e.z, e.fy ?? e.y ?? 0));
 function rebuildNav() {
-  navAlloc(); NAV.portals.clear();
+  navAlloc(); NAV.portals.clear(); if (!NAV.pmark || NAV.pmark.length !== NAV.n * NAV.L) NAV.pmark = new Uint8Array(NAV.n * NAV.L); else NAV.pmark.fill(0);
   const W = NAV.w, Hh = NAV.h;
   for (let L = 0; L < NAV.L; L++) for (let j = 0; j < Hh; j++) for (let i = 0; i < W; i++) {
     const x = NAV.x0 + i + .5, z = NAV.z0 + j + .5; let b = 0;
@@ -988,7 +1001,7 @@ function rebuildNav() {
     const a0 = ax ? R.z0 : R.x0, a1 = ax ? R.z1 : R.x1;
     for (let a = Math.floor(a0) + .5; a < a1; a += 1) {
       const P = (u, L) => ax ? navIdx(u, a, L) : navIdx(a, u, L);
-      const link = (k1, k2) => { if (k1 < 0 || k2 < 0 || NAV.block[k1] || NAV.block[k2]) return; (NAV.portals.get(k1) || NAV.portals.set(k1, []).get(k1)).push(k2); (NAV.portals.get(k2) || NAV.portals.set(k2, []).get(k2)).push(k1); };
+      const link = (k1, k2) => { if (k1 < 0 || k2 < 0 || NAV.block[k1] || NAV.block[k2]) return; NAV.pmark[k1] = NAV.pmark[k2] = 1; (NAV.portals.get(k1) || NAV.portals.set(k1, []).get(k1)).push(k2); (NAV.portals.get(k2) || NAV.portals.set(k2, []).get(k2)).push(k1); };
       const LR = 1 + LEVELS.length + RAMPS.indexOf(R), lv = y => y < .5 ? 0 : 1 + LEVELS.indexOf(y);
       link(P(bot + s * .5, LR), P(bot - s * .5, lv(R.y0)));
       link(P(top - s * .5, LR), P(top + s * .5, lv(R.y1)));
@@ -998,18 +1011,26 @@ function rebuildNav() {
 const NAVD = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
 // multi-source BFS from target cells; targets are [x, z] or [x, z, y]
 function navField(targets, out = NAV.dist) {
-  out.fill(1e9); const q = NAV.q; let qh = 0, qt = 0;
-  for (const t of targets) { const k = navIdx(t[0], t[1], layerOf(t[0], t[1], t[2] || 0)); if (k >= 0 && !NAV.block[k]) { out[k] = 0; q[qt++] = k; } }
-  const W = NAV.w, N = NAV.n;
+  // a distance field over every layer: straight steps cost 1, diagonals 1.414 (no corner cutting), portals join stair ends to floors.
+  // Tight loop on typed arrays: the maps are big now (up to 10 layers of 106 x 44 cells)
+  out.fill(1e9); const q = NAV.q, B = NAV.block, PM = NAV.pmark, QL = q.length; let qh = 0, qt = 0;
+  for (const t of targets) { const k = navIdx(t[0], t[1], layerOf(t[0], t[1], t[2] || 0)); if (k >= 0 && !B[k]) { out[k] = 0; q[qt++] = k; } }
+  const W = NAV.w, N = NAV.n, H = NAV.h;
   while (qh < qt) {
-    const k = q[qh++], L = (k / N) | 0, kk = k - L * N, i = kk % W, j = (kk / W) | 0, d0 = out[k], base = L * N;
-    for (const [di, dj, c] of NAVD) {
-      const ni = i + di, nj = j + dj; if (ni < 0 || nj < 0 || ni >= W || nj >= NAV.h) continue;
-      const nk = base + nj * W + ni; if (NAV.block[nk]) continue;
-      if (di && dj && (NAV.block[base + j * W + ni] || NAV.block[base + nj * W + i])) continue;
-      const nd = d0 + c; if (nd < out[nk] - 1e-4) { out[nk] = nd; if (qt < q.length) q[qt++] = nk; }
-    }
-    const pl = NAV.portals.get(k); if (pl) for (const nk of pl) { const nd = d0 + 1; if (nd < out[nk] - 1e-4) { out[nk] = nd; if (qt < q.length) q[qt++] = nk; } }
+    const k = q[qh++], L = (k / N) | 0, kk = k - L * N, j = (kk / W) | 0, i = kk - j * W, d0 = out[k];
+    const l = i > 0, r = i < W - 1, u = j > 0, dn = j < H - 1;
+    const oL = l && !B[k - 1], oR = r && !B[k + 1], oU = u && !B[k - W], oD = dn && !B[k + W];
+    let nd = d0 + 1;
+    if (oL && nd < out[k - 1] - 1e-4) { out[k - 1] = nd; if (qt < QL) q[qt++] = k - 1; }
+    if (oR && nd < out[k + 1] - 1e-4) { out[k + 1] = nd; if (qt < QL) q[qt++] = k + 1; }
+    if (oU && nd < out[k - W] - 1e-4) { out[k - W] = nd; if (qt < QL) q[qt++] = k - W; }
+    if (oD && nd < out[k + W] - 1e-4) { out[k + W] = nd; if (qt < QL) q[qt++] = k + W; }
+    nd = d0 + 1.414;
+    if (oL && oU && !B[k - W - 1] && nd < out[k - W - 1] - 1e-4) { out[k - W - 1] = nd; if (qt < QL) q[qt++] = k - W - 1; }
+    if (oR && oU && !B[k - W + 1] && nd < out[k - W + 1] - 1e-4) { out[k - W + 1] = nd; if (qt < QL) q[qt++] = k - W + 1; }
+    if (oL && oD && !B[k + W - 1] && nd < out[k + W - 1] - 1e-4) { out[k + W - 1] = nd; if (qt < QL) q[qt++] = k + W - 1; }
+    if (oR && oD && !B[k + W + 1] && nd < out[k + W + 1] - 1e-4) { out[k + W + 1] = nd; if (qt < QL) q[qt++] = k + W + 1; }
+    if (PM[k]) { const pl = NAV.portals.get(k); if (pl) for (const pk of pl) { const pd = d0 + 1; if (pd < out[pk] - 1e-4) { out[pk] = pd; if (qt < QL) q[qt++] = pk; } } }
   }
   return out;
 }
@@ -1022,7 +1043,7 @@ function navDir(x, z, field = NAV.dist, y = 0) {
     const nk = base + nj * W + ni; if (NAV.block[nk]) continue; if (di && dj && (NAV.block[base + j * W + ni] || NAV.block[base + nj * W + i])) continue;
     if (field[nk] < best) { best = field[nk]; bk = nk; }
   }
-  const pl = NAV.portals.get(k); if (pl) for (const nk of pl) if (field[nk] < best) { best = field[nk]; bk = nk; }
+  const pl = NAV.pmark && NAV.pmark[k] ? NAV.portals.get(k) : null; if (pl) for (const nk of pl) if (field[nk] < best) { best = field[nk]; bk = nk; }
   if (bk < 0 && NAV.block[k]) {
     // standing in a blocked cell (wedged against a wall or in a corner): head for the best open cell nearby, so nobody stays stuck
     for (let r = 1; r <= 2 && bk < 0; r++) { let bv = 1e9; for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
@@ -1656,6 +1677,10 @@ const ZT = {
   runner: {s: .88, hp: .9, spd: 4.4, dmg: 30, reach: 1.1, skin: [0x9ab8b0, 0x8ab0a0], cloth: [0x2d3338, 0x5a3a5a, 0x3a5a9a], lean: .65},
   brute: {s: 1.32, hp: 3.2, spd: 2.2, dmg: 50, reach: 1.5, skin: [0x8c7494, 0x9a8070], cloth: [0x3a2a30, 0x4a3a2a], lean: .25, fat: true},
   master: {s: 1.9, hp: 12, spd: 2.6, dmg: 50, reach: 2.1, skin: [0x7f9c68], cloth: [0x1a2a4a], lean: .2, fat: true, boss: true},
+  // element zombies (new types go after the boss: their index is sent online)
+  blaze: {s: .98, hp: 1.15, spd: 1.55, dmg: 20, reach: 1.15, skin: [0xd8582a, 0xe0662c, 0xc84c24], cloth: [0x3a1a10, 0x4a2414], lean: .35, elem: 'fire'},
+  toxic: {s: 1, hp: 1.25, spd: 1.3, dmg: 20, reach: 1.15, skin: [0x8adf5a, 0x7acf4a], cloth: [0xe0d03a, 0xd8c030], lean: .4, elem: 'acid'},
+  volt: {s: .92, hp: 1, spd: 1.9, dmg: 18, reach: 1.1, skin: [0x6a8aca, 0x7a9ad8], cloth: [0x2a2a4a, 0x3a3a6a], lean: .5, elem: 'volt'},
 };
 for (const k in ZT) { const T = ZT[k]; T.key = k; T.rad = .3 * T.s + .12; }
 const ZTYPES = Object.keys(ZT);
@@ -1995,10 +2020,76 @@ function godownSpec(ox, oz, d, area, north, east) {
 }
 
 /* ── 3. the tower: one tall building in an old square. Three floors and a roof, the stairs stacked at the west end, windows to jump through on every floor ── */
-{
+// the tall building's plan, in its own place (x -14..14, z 4..20). The tower map uses it as it is; every other map gets a copy moved east
+function towerBase() {
   const U = UPY, X0 = -14, X1 = 14, Z0 = 4, Z1 = 20, SX0 = -10, SX1 = -3, A = [4.25, 7.5], B = [7.75, 11];
   const ramp = (z, dir, y0) => ({x0: SX0, x1: SX1, z0: z[0], z1: z[1], axis: 'x', dir, y0, y1: y0 + U});
   const floor = (y, z) => ({x0: X0 + .25, x1: X1 - .25, z0: Z0 + .25, z1: Z1 - .25, y, holes: [{x0: SX0, x1: SX1, z0: z[0], z1: z[1]}]});
+  return {
+    X0, X1, Z0, Z1, SX0, SX1, A, B,
+    ramps: [ramp(A, -1, 0), ramp(B, 1, U), ramp(A, -1, U * 2)],
+    floors: [floor(U, A), floor(U * 2, B), floor(U * 3, A)],
+    doorAt: [[-2.4, A, 0, 'F1'], [-10.6, B, U, 'F2'], [-2.4, A, U * 2, 'T']],
+    doorPt: [[-1.1, 5.9], [-12.2, 9.4], [-1.1, 5.9]],
+    runs: [
+      [X0, Z0, X1, Z0, 'tower', [[-12, 2, 'col', null, ['leap', 'leap', 'zwin']], [2, 3.2, 'col', null, ['gap', 'zwin', 'leap']], [8, 2, 'col', null, ['leap', 'leap', 'zwin']]]],
+      [X0, Z1, X1, Z1, 'tower', [[-11, 2, 'col', null, ['leap', 'zwin', 'leap']], [-3, 2, 'col', null, ['leap', 'leap', 'zwin']], [5, 2, 'col', null, ['leap', 'zwin', 'leap']], [11, 2, 'col', null, ['leap', 'leap', 'leap']]]],
+      [X0, Z0, X0, Z1, 'tower', [[15, 2, 'col', null, ['leap', 'zwin', 'leap']]]],
+      [X1, Z0, X1, Z1, 'tower', [[8, 3, 'col', null, ['gap', 'leap', 'zwin']], [15, 2, 'col', null, ['leap', 'zwin', 'leap']]]],
+    ],
+    corners: [[X0, Z0, U * 3 + 1.6], [X1, Z0, U * 3 + 1.6], [X0, Z1, U * 3 + 1.6], [X1, Z1, U * 3 + 1.6]],
+  };
+}
+// move a plan by (dx, dz): rectangles, wall runs (an opening's place runs along the wall), points
+const shR = (R, dx, dz) => ({...R, x0: R.x0 + dx, x1: R.x1 + dx, z0: R.z0 + dz, z1: R.z1 + dz, ...(R.holes ? {holes: R.holes.map(h => shR(h, dx, dz))} : {})});
+const shRun = ([x1, z1, x2, z2, st, ops], dx, dz) => [x1 + dx, z1 + dz, x2 + dx, z2 + dz, st, ops.map(o => [o[0] + (z1 === z2 ? dx : dz), ...o.slice(1)])];
+/* the East Block: every map grows east by a whole new street with a three floor building you can go into, jump out of and climb back up.
+   ax0 is the west edge (the old east wall), z0..z1 the street's depth. Keys: X street, XL lobby, XF1, XF2 floors, XT roof */
+function annexSpec(ax0, z0, z1, style, doorRun) {
+  const W = 42, ax1 = ax0 + W, dx = ax0 + 21, dz = 4, T = towerBase(), U = UPY;
+  const B = {x0: T.X0 + dx, x1: T.X1 + dx, z0: T.Z0 + dz, z1: T.Z1 + dz}, inB = (y0, y1) => ({...B, y0, y1, cx: 4 + dx, cz: 12 + dz});
+  const keys = {F1: 'XF1', F2: 'XF2', T: 'XT'};
+  return {
+    dx, dz, ax0, ax1, z0, z1, T,
+    bounds: {x1: ax1},
+    areas: {XL: inB(-1, 1.7), XF1: inB(1.7, 5.1), XF2: inB(5.1, 8.5), XT: inB(8.5, 13), X: {x0: ax0, x1: ax1, z0, z1, y0: -1, y1: 1.7}},
+    doors: [
+      {key: 'XF1', cost: 1000, links: ['XL', 'XF1'], to: 'XF1', at: [T.doorPt[0][0] + dx, T.doorPt[0][1] + dz]},
+      {key: 'XF2', cost: 1250, links: ['XF1', 'XF2'], to: 'XF2', at: [T.doorPt[1][0] + dx, T.doorPt[1][1] + dz]},
+      {key: 'XT', cost: 1500, links: ['XF2', 'XT'], to: 'XT', at: [T.doorPt[2][0] + dx, T.doorPt[2][1] + dz]},
+    ],
+    floors: T.floors.map(F => shR(F, dx, dz)), ramps: T.ramps.map(R => shR(R, dx, dz)),
+    doorAt: T.doorAt.map(([x, z, y, k]) => [x, z, y, keys[k]]),
+    runs: [
+      ...T.runs.map(r => shRun(r, dx, dz)),
+      // the street's outer walls: broken shop fronts zombies climb through
+      [ax0, z0, ax1, z0, style, [[ax0 + 6, 2.2, 'win'], [ax0 + 21, 2.2, 'win'], [ax0 + 35, 2.2, 'win']]],
+      [ax1, z0, ax1, z1, style, [[z0 + 8, 2.2, 'win'], [z1 - 8, 2.2, 'win']]],
+      [ax0, z1, ax1, z1, style, [[ax0 + 5, 2.2, 'win'], [ax0 + 20, 2.2, 'win'], [ax0 + 36, 2.2, 'win']]],
+    ],
+    corners: [[ax1, z0], [ax1, z1], ...T.corners.map(([x, z, h]) => [x + dx, z + dz, h])],
+    racks: [{gun: 'ranger', x: 1 + dx, z: 19.62 + dz, yaw: Math.PI, area: 'XL'}, {gun: 'long', x: 13.62 + dx, z: 12 + dz, yaw: -Math.PI / 2, area: 'XF2', y: U * 2}],
+    stalls: [{id: 'nimbu', x: 10 + dx, z: 6 + dz, yaw: 0, area: 'XF1', y: U}],
+    // cover and light in the new street
+    cars: [[ax0 + 9, z0 + 7, .3], [ax0 + 30, z0 + 3.5, Math.PI / 2 - .2], [ax1 - 3.5, (z0 + z1) / 2, .1], [ax0 + 12, z1 - 4, -.25], [ax0 + 3.5, z1 - 9, Math.PI / 2 + .2]],
+    lamps: [[ax0 + 14, z0 + 1.2], [ax1 - 1.2, z0 + 10], [ax1 - 1.2, z1 - 10], [ax0 + 28, z1 - 1.2], [ax0 + 1.2, z1 - 4]],
+    props: [[ax0 + 20, z0 + 1, 'bench'], [ax1 - 1.5, z0 + 1.5, 'bin'], [ax0 + 34, z1 - 1.4, 'tyres'], [ax0 + 15, z0 + 1.4, 'tree'], [ax1 - 2, z1 - 2, 'tree']],
+  };
+}
+// join an East Block to a layout: one barricade in the old east wall (doorRun is that wall, replaced), the street, the building
+function withAnnex(L, A, doorKeyLinks, oldWallIndex, newWalls) {
+  L.annex = A;
+  Object.assign(L.bounds, A.bounds);
+  // the lobby and floors before the street, so a point inside the building finds them first
+  L.areas = {...L.areas, ...A.areas};
+  L.doors.push({key: 'X', cost: 1750, links: doorKeyLinks, to: 'X'}, ...A.doors);
+  if (oldWallIndex.length) for (const i of [...oldWallIndex].sort((a, b) => b - a)) L.runs.splice(i, 1);
+  L.runs.push(...newWalls, ...A.runs);
+  L.corners.push(...A.corners);
+  L.racks.push(...A.racks); L.stalls.push(...A.stalls);
+}
+{
+  const T = towerBase(), {X0, X1, Z0, Z1, SX0, SX1, A, B} = T, U = UPY;
   const inB = (y0, y1) => ({x0: X0, x1: X1, z0: Z0, z1: Z1, y0, y1});
   LAYOUTS.tower = {
     id: 'tower', name: 'Tower',
@@ -2016,26 +2107,16 @@ function godownSpec(ox, oz, d, area, north, east) {
       {key: 'F2', cost: 1000, links: ['F1', 'F2'], to: 'F2', at: [-12.2, 9.4]},
       {key: 'T', cost: 1250, links: ['F2', 'T'], to: 'T', at: [-1.1, 5.9]},
     ],
-    tower: {
-      X0, X1, Z0, Z1, SX0, SX1, A, B,
-      ramps: [ramp(A, -1, 0), ramp(B, 1, U), ramp(A, -1, U * 2)],
-      floors: [floor(U, A), floor(U * 2, B), floor(U * 3, A)],
-      // the doors at the foot of each stair: x, the stair lane, the floor
-      doorAt: [[-2.4, A, 0, 'F1'], [-10.6, B, U, 'F2'], [-2.4, A, U * 2, 'T']],
-    },
+    tower: T,
     runs: [
       // the square's edge: old shop fronts with broken windows zombies climb through
       [-32, -10, 32, -10, 'facade', [[-22, 2.2, 'win'], [-6, 2.2, 'win'], [10, 2.2, 'win'], [24, 2.2, 'win']]],
       [-32, 34, 32, 34, 'facade', [[-24, 2.2, 'win'], [-8, 2.2, 'win'], [8, 2.2, 'win'], [22, 2.2, 'win']]],
       [-32, -10, -32, 34, 'facade', [[-2, 2.2, 'win'], [12, 2.2, 'win'], [26, 2.2, 'win']]],
       [32, -10, 32, 34, 'facade', [[0, 2.2, 'win'], [14, 2.2, 'win'], [28, 2.2, 'win']]],
-      // the tower: each opening is a column, one entry per floor (leap: jump through, zwin: zombies climb up to it, gap: a way in)
-      [X0, Z0, X1, Z0, 'tower', [[-12, 2, 'col', null, ['leap', 'leap', 'zwin']], [2, 3.2, 'col', null, ['gap', 'zwin', 'leap']], [8, 2, 'col', null, ['leap', 'leap', 'zwin']]]],
-      [X0, Z1, X1, Z1, 'tower', [[-11, 2, 'col', null, ['leap', 'zwin', 'leap']], [-3, 2, 'col', null, ['leap', 'leap', 'zwin']], [5, 2, 'col', null, ['leap', 'zwin', 'leap']], [11, 2, 'col', null, ['leap', 'leap', 'leap']]]],
-      [X0, Z0, X0, Z1, 'tower', [[15, 2, 'col', null, ['leap', 'zwin', 'leap']]]],
-      [X1, Z0, X1, Z1, 'tower', [[8, 3, 'col', null, ['gap', 'leap', 'zwin']], [15, 2, 'col', null, ['leap', 'zwin', 'leap']]]],
+      ...T.runs,
     ],
-    corners: [[-32, -10], [32, -10], [-32, 34], [32, 34], [X0, Z0, U * 3 + 1.6], [X1, Z0, U * 3 + 1.6], [X0, Z1, U * 3 + 1.6], [X1, Z1, U * 3 + 1.6]],
+    corners: [[-32, -10], [32, -10], [-32, 34], [32, 34], ...T.corners],
     blocks: [{x0: -34, x1: 34, z0: -19, z1: -10.3, face: 'n'}, {x0: -34, x1: 34, z0: 34.3, z1: 43, face: 's'}],
     crates: [{x: -20, z: -8.6, yaw: 0, area: 'S', name: 'the square'}, {x: 9, z: 18.6, yaw: Math.PI, area: 'L', name: 'the lobby'}],
     racks: [
@@ -2060,6 +2141,16 @@ function godownSpec(ox, oz, d, area, north, east) {
   };
 }
 
+// every layout grows east: the old east wall gets a barricade into the East Street
+{
+  const S = LAYOUTS.station, C = LAYOUTS.city, Tw = LAYOUTS.tower;
+  const idx = (L, x1, z1, x2, z2) => { const i = L.runs.findIndex(r => r[0] === x1 && r[1] === z1 && r[2] === x2 && r[3] === z2); if (i < 0) throw new Error('no wall ' + [x1, z1, x2, z2]); return i; };
+  withAnnex(S, annexSpec(38, -6, 34, 'shed'), ['Y', 'X', 'XL'], [idx(S, 38, -6, 38, 20), idx(S, 38, 20, 38, 34)], [[38, -6, 38, 20, 'fence', [[7, 4, 'door', 'X']]], [38, 20, 38, 34, 'shed', []]]);
+  withAnnex(C, annexSpec(38, -6, 34, 'facade'), ['M', 'X', 'XL'], [idx(C, 38, 11, 38, 19)], [[38, 11, 38, 19, 'fence', [[15, 4, 'door', 'X']]]]);
+  withAnnex(Tw, annexSpec(32, -10, 34, 'facade'), ['S', 'X', 'XL'], [idx(Tw, 32, -10, 32, 34)], [[32, -10, 32, 34, 'facade', [[14, 4, 'door', 'X']]]]);
+}
+const ANNEXNAMES = {X: 'East Street', XL: 'East Block', XF1: 'East Block 1st floor', XF2: 'East Block 2nd floor', XT: 'East Block roof'};
+
 // put a layout's rooms, doors and wall runs in place (the arrays other code holds stay the same objects)
 function applyLayout(L) {
   if (LAY === L) return; LAY = L;
@@ -2079,6 +2170,7 @@ function applyLayout(L) {
   if (L.hotel) { FLOORS.push(L.hotel.floor); RAMPS.push(L.hotel.ramp); SLABS.push(L.hotel.floor, L.hotel.roof); }
   if (L.godown) SLABS.push(L.godown.roof);
   if (L.tower) { FLOORS.push(...L.tower.floors); RAMPS.push(...L.tower.ramps); SLABS.push(...L.tower.floors); }
+  if (L.annex) { FLOORS.push(...L.annex.floors); RAMPS.push(...L.annex.ramps); SLABS.push(...L.annex.floors); }
   setLevels(); navAlloc();
 }
 
@@ -2308,7 +2400,7 @@ function buildCity(M) {
   for (const [x, z] of [[-22.6, 33], [-21.6, 33.2], [9, 20.2]]) { M.props.barrel(x, z, 1); capC(x, z, .5, 1.2); }
   for (let x = -22; x <= 8; x += 6) pillar(PL, x, 33.4, 4.4, .2, 0x5a5a62, 0x5a5a62);
   P_(RB(32, .2, 1, .08), 0x5a5a62, -7, 4.5, 33.4);
-  for (const R of RING) M.props.far(R[0], R[1], R[2]);
+  for (const R of RING) if (ringFree(R[0], R[1])) M.props.far(R[0], R[1], R[2]);
   if (M.props.landmark) M.props.landmark();
 }
 // the tower inside: floors, stacked stairs, the walls round the stairwell, rooms, lamps, the roof, and the square around it
@@ -2329,7 +2421,20 @@ function drawStairs(R, P) {
   }
 }
 function buildTower(M) {
-  const L = LAY, T = L.tower, P = layPal(M), U = UPY, wallC = STYLE.tower.c, trim = STYLE.tower.c2, inner = lerpC(wallC, 0xffffff, .12);
+  const L = LAY;
+  buildTowerCore(M, L.tower, L.tower.doorAt, null);
+  // the square around it
+  for (const Bk of L.blocks) showBlock(Bk, M);
+  L.cars.forEach(([x, z, r], i) => car(x, z, r, i, M));
+  L.props.forEach(([x, z, k], i) => streetProp(x, z, k, i, M));
+  L.lamps.forEach(([x, z], i) => lamp(x, z, M, i));
+  fountain(L.fountain[0], L.fountain[1], M);
+  for (const R of RING) if (ringFree(R[0], R[1])) M.props.far(R[0], R[1], R[2]);
+  if (M.props.landmark) M.props.landmark();
+}
+// the building itself, in the plan's own place (an East Block builds it inside shifted())
+function buildTowerCore(M, T, doorAt, signText) {
+  const P = layPal(M), U = UPY, wallC = STYLE.tower.c, trim = STYLE.tower.c2, inner = lerpC(wallC, 0xffffff, .12);
   const {X0, X1, Z0, Z1, SX0, SX1, A, B} = T, zm = (A[1] + B[0]) / 2;
   // floors (seen from below as a ceiling with beams) and the roof
   T.floors.forEach((F, i) => {
@@ -2349,7 +2454,7 @@ function buildTower(M) {
   towerWall(3, Z0 + .25, 3, Z1 - .25, U, U * 2, inner, .26, [[10, 1.8]]);
   towerWall(-2, 13, X1 - .25, 13, U * 2, U * 3, inner, .26, [[8, 1.8]]);
   // the doors at the foot of each flight (bought with coins)
-  for (const [x, z, y, key] of T.doorAt) lifted(y, () => { makeDoorGap(x, (z[0] + z[1]) / 2, 0, 1, z[1] - z[0], key, 3, M); for (const zz of z) pillar(PL, x, zz, 2.9, .16, trim, wallC); });
+  for (const [x, z, y, key] of doorAt) lifted(y, () => { makeDoorGap(x, (z[0] + z[1]) / 2, 0, 1, z[1] - z[0], key, 3, M); for (const zz of z) pillar(PL, x, zz, 2.9, .16, trim, wallC); });
   // the lobby: a reception counter (cover) and old lift doors
   slab(PL, 6, 10, 10.5, 10, 0, 1.15, .9, P.wood, .28); slab(PL, 6, 10, 10.5, 10, 1.12, 1.24, 1.05, P.trim, .06); capS(6, 10, 10.5, 10, .5, 1.2);
   for (let i = 0; i < 3; i++) { const y = i * U; P_(RB(2.2, 2.5, .12, .06), lerpC(P.beam, 0xffffff, .2), -6, y + 1.25, Z1 - .32); P_(RB(.06, 2.4, .14, .02), P.beam, -6, y + 1.25, Z1 - .34); GL(S(.08, 8, 6), P.light, -4.6, y + 1.4, Z1 - .3); }
@@ -2367,21 +2472,39 @@ function buildTower(M) {
   P_(new THREE.CylinderGeometry(1.2, 1.2, 1.8, 16), P.tank, 10, ry + 1.2, 17); P_(S(1.2, 14, 8), P.tank, 10, ry + 2.1, 17, 1, .3, 1); capC(10, 17, 1.3, 2.4, {y0: ry});
   for (const [x, z] of [[-4, 17], [0, 17], [12, 9]]) { P_(RB(1.3, .9, 1, .2), 0x9aa0a8, x, ry + .45, z); P_(new THREE.CylinderGeometry(.32, .32, .1, 14), 0x5a6068, x, ry + .92, z); addCol({x1: x, z1: z, x2: x, z2: z, r: .7, h: 1, y0: ry}); }
   P_(CAP(.06, 4, 6), 0x5a6068, -12, ry + 2, 7); GL(S(.12, 8, 6), 0xff4a4a, -12, ry + 4.1, 7);
-  const sign = labelSprite((P.hotelName || 'TOWER').replace(/INN|HOTEL|LODGE/, 'TOWER'), '#' + P.win.toString(16).padStart(6, '0')); sign.position.set(2, ry + 2.4, Z0 - .6); sign.scale.set(6, 3, 1); WGROUP.add(sign);
+  const sign = labelSprite(signText || (P.hotelName || 'TOWER').replace(/INN|HOTEL|LODGE/, 'TOWER'), '#' + P.win.toString(16).padStart(6, '0')); sign.position.set(2, ry + 2.4, Z0 - .6); sign.scale.set(6, 3, 1); WGROUP.add(sign);
   // bands at each floor on the outside
   for (const y of [U, U * 2, U * 3]) for (const [a, b, c, d] of [[X0, Z0, X1, Z0], [X0, Z1, X1, Z1], [X0, Z0, X0, Z1], [X1, Z0, X1, Z1]]) slab(PL, a, b, c, d, y - .12, y + .1, .72, trim, .06);
-  // the square around it
-  for (const Bk of L.blocks) showBlock(Bk, M);
-  L.cars.forEach(([x, z, r], i) => car(x, z, r, i, M));
-  L.props.forEach(([x, z, k], i) => streetProp(x, z, k, i, M));
-  L.lamps.forEach(([x, z], i) => lamp(x, z, M, i));
-  fountain(L.fountain[0], L.fountain[1], M);
-  for (const R of RING) M.props.far(R[0], R[1], R[2]);
-  if (M.props.landmark) M.props.landmark();
+}
+// build inside fn as usual, then move everything it made by (dx, dz): shapes, colliders, lamps, signs, doors
+function shifted(dx, dz, fn) {
+  const a = WL.length, b = PL.length, c = GLOW.length, nl = LAMPS.length, nw = WGROUP.children.length, before = DOORS.map(D => D.g);
+  SHX = dx; SHZ = dz;
+  try { fn(); } finally { SHX = SHZ = 0; }
+  for (const [L, n] of [[WL, a], [PL, b], [GLOW, c]]) for (let i = n; i < L.length; i++) L[i].translate(dx, 0, dz);
+  for (let i = nl; i < LAMPS.length; i++) { LAMPS[i].x += dx; LAMPS[i].z += dz; }
+  for (let i = nw; i < WGROUP.children.length; i++) { WGROUP.children[i].position.x += dx; WGROUP.children[i].position.z += dz; }
+  DOORS.forEach((D, i) => { if (D.g && D.g !== before[i]) { D.x += dx; D.z += dz; } });
+}
+// the East Block street: the building, cars for cover, lamps and street bits
+function buildAnnex(M) {
+  const A = LAY.annex;
+  shifted(A.dx, A.dz, () => buildTowerCore(M, A.T, A.doorAt, 'EAST BLOCK'));
+  A.cars.forEach(([x, z, r], i) => car(x, z, r, i + 7, M));
+  A.props.forEach(([x, z, k], i) => streetProp(x, z, k, i + 9, M));
+  A.lamps.forEach(([x, z], i) => lamp(x, z, M, i + 30));
 }
 // the ground of the new parts, painted with the look's colours
 function layGround(M, x, z, a, n, c) {
   const P = layPal(M), L = LAY;
+  if (L.annex && a && a[0] === 'X') {
+    if (a !== 'X') c.set(((Math.floor(x / 1.5) + Math.floor(z / 1.5)) & 1) ? P.tile[0] : P.tile[1]).multiplyScalar(.85 + n * .2);
+    else { c.set(((Math.floor(x / 2.5) + Math.floor(z / 2.5)) & 1) ? P.plaza[0] : P.plaza[1]).multiplyScalar(.8 + n * .25); const A = L.annex; if (x < A.ax0 + 5 && Math.abs(z - (A.z0 + A.z1) / 2) < 60) c.set(P.road).multiplyScalar(.85 + n * .25); }
+    if (P.deco === 'snow' && a === 'X') c.lerp(new THREE.Color(0xf4fbff), .5 + n * .25);
+    if (P.deco === 'moss') c.lerp(new THREE.Color(0x3a6a30), n * .5);
+    if (P.deco === 'ember' && n > .62 && a === 'X') c.lerp(new THREE.Color(0x6a2a14), (n - .62) * 2);
+    return true;
+  }
   if (L.id === 'station') {
     if (a !== 'Q') return false;
     const inH = x < -26 && z < 6, inG = x < -24 && z > 20;
@@ -2818,7 +2941,7 @@ const PADACTS = ACTS.filter(a => !['up', 'down', 'left', 'right'].includes(a[0])
 const DEF_KEYS = {up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', fire: 'Mouse0', aim: 'Mouse2', jump: 'Space', sprint: 'ShiftLeft', reload: 'KeyR', use: 'KeyE', swap: 'KeyQ', knife: 'KeyV', bomb: 'KeyG', pause: 'KeyP'};
 const DEF_PAD = {fire: 7, aim: 6, jump: 0, sprint: 10, reload: 12, use: 2, swap: 3, knife: 1, bomb: 5, pause: 9};
 const TOUCH_IDS = ['tFire', 'tJump', 'tReload', 'tUse', 'tSwap', 'tKnife', 'tBomb', 'pauseBtn'];
-const CTRL_DEF = () => ({keys: {...DEF_KEYS}, msens: 1, minv: false, pad: {...DEF_PAD}, psens: 1, pinv: false, rumble: true, style: 'auto', touch: {land: {}, port: {}}, tsize: 1, talpha: 1, tsens: 1, tinv: false, stick: 'float', stickPos: {land: [.17, .7], port: [.22, .8]}, fps: false});
+const CTRL_DEF = () => ({view: 'tp', keys: {...DEF_KEYS}, msens: 1, minv: false, pad: {...DEF_PAD}, psens: 1, pinv: false, rumble: true, style: 'auto', touch: {land: {}, port: {}}, tsize: 1, talpha: 1, tsens: 1, tinv: false, stick: 'float', stickPos: {land: [.17, .7], port: [.22, .8]}, fps: false});
 const CTRL = CTRL_DEF();
 try { const v = JSON.parse(localStorage.getItem(CTRL_KEY) || 'null'); if (v && typeof v === 'object') { for (const k of Object.keys(CTRL)) if (v[k] !== undefined && typeof v[k] === typeof CTRL[k]) CTRL[k] = typeof CTRL[k] === 'object' ? {...CTRL[k], ...v[k]} : v[k]; } } catch (_) {}
 const saveCtrl = () => { try { localStorage.setItem(CTRL_KEY, JSON.stringify(CTRL)); } catch (_) {} };
@@ -3025,6 +3148,79 @@ $('fsTipOk').onclick = () => $('fsTip').classList.add('hide');
 for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { FS.label(); resizeSoon(); });
 FS.label();
 
+/* ===== voice.js ===== */
+/* ───────── voices: every survivor says short lines in English, each with a voice of their own ─────────
+   Uses the device's own speech voices (Web Speech). Lines are rare and short so they never crowd each other. */
+const VLINES = {
+  abhi:  {wave: ['Here they come. Hold the windows!', 'Another wave. Let\'s fix this.'], clear: ['Wave done. Nail those planks!', 'Breather. Fix the windows.'], reload: ['Reloading!', 'Cover me, reloading.'], streak: ['Three down!', 'That\'s how it\'s done.'], head: ['Clean shot.', 'Right between the eyes.'], down: ['I\'m down! Help me up!', 'Need a hand here!'], revive: ['Up you get.', 'Got you, back on your feet.'], revived: ['Thanks, I owe you.', 'Back in it.'], crate: ['Let\'s see what\'s in the box.', 'Come on, give me something good.'], door: ['Door\'s open. Watch the new windows.', 'New room open.'], kiln: ['Bake it hot!', 'Upgrade time.'], drink: ['Ah, that\'s better.', 'Good stuff.'], leap: ['Out the window!', 'Going out this way!'], boss: ['The Stationmaster! Focus fire!'], noammo: ['I\'m out of ammo!'], fire: ['I\'m on fire!'], acid: ['Acid! That burns!']},
+  mira:  {wave: ['Incoming! Lots of them.', 'Eyes up, they\'re coming.'], clear: ['Clear. Move, fix, reload.', 'All quiet. For now.'], reload: ['Swapping mags!', 'Reloading, give me a second.'], streak: ['Too slow for me!', 'Three in a row!'], head: ['Headshot!', 'Got it.'], down: ['I\'m hit! Someone get me up!', 'Down, I\'m down!'], revive: ['Come on, on your feet!', 'I\'ve got you.'], revived: ['Thank you!', 'Phew. Thanks.'], crate: ['Mystery box, let\'s go.', 'Feeling lucky.'], door: ['We\'re through.', 'Opened it up.'], kiln: ['Make it faster!', 'Turbo time.'], drink: ['That hit the spot.', 'Oh, I needed that.'], leap: ['Jumping out!', 'See you outside!'], boss: ['Big one coming! Spread out!'], noammo: ['No ammo! I need a gun!'], fire: ['Burning! Burning!'], acid: ['Ugh, acid!']},
+  bruno: {wave: ['Let them come.', 'More? Good.'], clear: ['Easy. Who\'s next?', 'Done. Fix the boards.'], reload: ['Loading up.', 'Hold on, reloading.'], streak: ['Smashed them!', 'Three. Not enough.'], head: ['Pop.', 'Down you go.'], down: ['I\'m down. Get me up.', 'Took a hit. Help!'], revive: ['Up. Now.', 'Stand up, friend.'], revived: ['Good. Back to work.', 'Thanks, buddy.'], crate: ['Give me the big one.', 'Box, be nice.'], door: ['Door\'s done.', 'More room to fight.'], kiln: ['Make it stronger.', 'Heavier. Better.'], drink: ['Strong stuff.', 'Hah. Good.'], leap: ['Coming through!', 'Out I go!'], boss: ['Finally, a real fight.'], noammo: ['Empty. Need ammo.'], fire: ['I\'m burning, help!'], acid: ['Acid! Get it off!']},
+  kiko:  {wave: ['Here we go again!', 'Wave incoming, guns up!'], clear: ['Nice! Restock and repair.', 'Wave cleared!'], reload: ['Reloading, quick quick!', 'Fresh mag!'], streak: ['Triple kill!', 'They just keep falling!'], head: ['Boom, headshot!', 'Bullseye!'], down: ['I\'m down! Please help!', 'Help! Over here!'], revive: ['Got you, let\'s go!', 'Up you come!'], revived: ['You\'re the best!', 'Thanks a lot!'], crate: ['Box time!', 'Something shiny, please.'], door: ['Door open!', 'Into the next room!'], kiln: ['Upgrade, yes!', 'Make it glow!'], drink: ['Mm, tasty!', 'Ooh, energy.'], leap: ['Out the window, wheee!', 'Jumping!'], boss: ['Boss! Unload everything!'], noammo: ['Out of bullets!'], fire: ['Fire, fire, I\'m on fire!'], acid: ['Gross, acid!']},
+  zoya:  {wave: ['Stay together. Here they come.', 'Wave starting. Watch each other.'], clear: ['Good work. Anyone hurt?', 'Wave cleared. Patch up.'], reload: ['Reloading, cover me.', 'Changing mag.'], streak: ['Three down. Keep calm.', 'That\'s three.'], head: ['Clean hit.', 'Nice and neat.'], down: ['I\'m down! I need help!', 'Medic needs a medic!'], revive: ['Hold still, I\'ve got you.', 'You\'re okay. Up.'], revived: ['Thank you. I\'m fine.', 'Back with you.'], crate: ['Let\'s try the box.', 'Something useful, please.'], door: ['Door open. Careful.', 'New area. Stay sharp.'], kiln: ['Upgrading. Back in a moment.', 'Let\'s make it better.'], drink: ['That helps.', 'Much better.'], leap: ['Out the window!', 'Taking the window!'], boss: ['Boss! Keep your distance!'], noammo: ['I need ammo!'], fire: ['I\'m burning!'], acid: ['Acid on me!']},
+  dev:   {wave: ['Wave time. Bombs ready.', 'Here they come, light them up!'], clear: ['Clear. Restock the bombs.', 'Wave over. Nice.'], reload: ['Reloading!', 'Mag in, one sec.'], streak: ['Kaboom! Three!', 'They didn\'t see that coming.'], head: ['Headshot.', 'Neat shot.'], down: ['I\'m down! Help me!', 'Ugh, help over here!'], revive: ['Up, up, up!', 'Come on, get up!'], revived: ['Thanks, I\'m good.', 'Back in action.'], crate: ['Roll the box.', 'Big gun, big gun.'], door: ['Door\'s gone.', 'Next room open.'], kiln: ['Turbo kiln, let\'s go.', 'Bake it!'], drink: ['Nice drink.', 'Feeling good.'], leap: ['Window exit!', 'Jumping down!'], boss: ['Boss fight! Bombs out!'], noammo: ['No ammo left!'], fire: ['Burning! Ah!'], acid: ['Acid! Acid!']},
+};
+// each survivor's voice shape; the device voice is picked so no two survivors share one where the device has enough
+const VSHAPE = {abhi: {pitch: .95, rate: 1}, mira: {pitch: 1.15, rate: 1.05}, bruno: {pitch: .7, rate: .92}, kiko: {pitch: 1.3, rate: 1.08}, zoya: {pitch: 1.05, rate: .97}, dev: {pitch: .85, rate: 1.04}};
+const VO = {on: true, unlocked: false, voices: [], pick: {}, lastAny: -9, last: {}, said: 0, log: []};
+try { VO.on = localStorage.getItem('dj-voice') !== '0'; } catch (_) {}
+function voLoad() {
+  const S = window.speechSynthesis; if (!S) return;
+  const all = S.getVoices().filter(v => /^en/i.test(v.lang));
+  // smoother voices first: the neural, natural, enhanced and premium ones most devices have
+  const score = v => (/natural|neural|enhanced|premium|siri|online/i.test(v.name) ? 4 : 0) + (/google|microsoft|samantha|daniel|karen|moira|tessa|rishi|serena|aaron|nicky|martha|arthur|catherine/i.test(v.name) ? 2 : 0) + (v.localService ? 1 : 0) + (/en-(US|GB|IN|AU)/i.test(v.lang) ? 1 : 0) - (/compact|novelty|whisper|bad|bells|boing|bubbles|cellos|zarvox|trinoids|albert|organ|jester|superstar|wobble|grandpa|grandma|eddy|flo|reed|rocko|sandy|shelley/i.test(v.name) ? 9 : 0);
+  VO.voices = all.sort((a, b) => score(b) - score(a)).filter(v => score(v) > -5);
+  const ids = Object.keys(VLINES); VO.pick = {};
+  ids.forEach((id, i) => { VO.pick[id] = VO.voices.length ? VO.voices[i % VO.voices.length] : null; });
+}
+if (window.speechSynthesis) { voLoad(); speechSynthesis.addEventListener ? speechSynthesis.addEventListener('voiceschanged', voLoad) : (speechSynthesis.onvoiceschanged = voLoad); }
+// phones only speak after a tap: a silent line on the first Start tap opens the way
+function voUnlock() { if (VO.unlocked || !window.speechSynthesis) return; VO.unlocked = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (_) {} }
+// say a line for survivor p about event ev. Rare on purpose: one line at a time, and the same survivor waits a while
+const VCHANCE = {reload: .3, head: .25, streak: .7, crate: .6, door: .8, drink: .6, kiln: .8, leap: .5, revive: .9, revived: .8, down: 1, wave: 1, clear: .8, boss: 1, noammo: .7, fire: .8, acid: .8};
+function voSay(p, ev, force = false) {
+  if (!p || G.headless || G.mode !== 'play') return false;
+  const id = LOOKS[p.ch || 0].id, L = VLINES[id] && VLINES[id][ev]; if (!L) return false;
+  const now = G.time, big = ev === 'down' || ev === 'wave' || ev === 'boss';
+  if (!force && Math.random() > (VCHANCE[ev] ?? .5)) return false;
+  if (!big && (now - VO.lastAny < 2.4 || now - (VO.last[p.id] ?? -9) < 6)) return false;
+  const loc = G.local, d = loc && p !== loc ? Math.hypot(p.x - loc.x, p.z - loc.z) : 0; if (d > 30) return false;
+  const text = pick(L); VO.lastAny = now; VO.last[p.id] = now; VO.said++; VO.log.push([id, ev, text]); if (VO.log.length > 30) VO.log.shift();
+  if (!VO.on || !window.speechSynthesis) return true;
+  try {
+    const S = speechSynthesis; if (big && S.speaking) S.cancel(); else if (S.speaking || S.pending) return true;
+    const u = new SpeechSynthesisUtterance(text), sh = VSHAPE[id] || {pitch: 1, rate: 1}, v = VO.pick[id];
+    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-US';
+    u.pitch = sh.pitch; u.rate = sh.rate; u.volume = Math.max(.25, (1 - d / 34));
+    S.speak(u);
+  } catch (_) {}
+  return true;
+}
+// a kill streak: three kills inside three seconds
+function voKill(p, head) { if (!p) return; const t = G.time; p.streakT = (p.streakT || []).filter(x => t - x < 3); p.streakT.push(t); if (p.streakT.length === 3) voSay(p, 'streak'); else if (head) voSay(p, 'head'); }
+
+/* ───────── first person view: the camera at your eyes, your gun and hands in front ───────── */
+const FPV = () => CTRL.view === 'fp';
+const VM = new THREE.Group(); VM.visible = false; camera.add(VM); scene.add(camera);
+const VMG = {}; let vmLook = -1;
+const vmHandM = new THREE.MeshStandardMaterial({color: 0xd29a6c, roughness: .8});
+const vmHands = [new THREE.Mesh(new THREE.SphereGeometry(.045, 14, 10), vmHandM), new THREE.Mesh(new THREE.SphereGeometry(.042, 14, 10), vmHandM)];
+for (const h of vmHands) VM.add(h);
+function vmGun(id) { if (!VMG[id] && GUNGEO[id]) { const m = new THREE.Mesh(GUNGEO[id], CLAYV); m.rotation.y = Math.PI; m.scale.setScalar(1); VM.add(m); VMG[id] = m; } return VMG[id]; }
+function stepViewModel(dt) {
+  const p = G.local, on = FPV() && p && !p.down && !p.dead && G.mode === 'play';
+  VM.visible = !!on; if (!on) return;
+  const g = gunOf(p), m = vmGun(g.id); for (const k in VMG) VMG[k].visible = VMG[k] === m;
+  if (vmLook !== p.ch) { vmLook = p.ch; vmHandM.color.setHex(LOOKS[p.ch || 0].skin); }
+  const t = G.time, bob = Math.min(1, (p.speedNow || 0) / 4), aim = CAM.aimK, rel = p.reloadT > 0 ? Math.sin(Math.min(1, 1 - p.reloadT / p.reloadD) * Math.PI) : 0;
+  VM.position.set(mix(.2, 0, aim) + Math.sin(t * 9) * .012 * bob, mix(-.2, -.13, aim) - Math.abs(Math.cos(t * 9)) * .012 * bob - rel * .12, mix(-.28, -.22, aim) + (p.kick || 0) * .05);
+  VM.rotation.set(-rel * .7 + (p.kick || 0) * .12, 0, rel * .3);
+  if (m) { m.position.set(0, 0, 0); m.material.emissiveIntensity = 1; }
+  vmHands[0].position.set(.01, -.07, .02); vmHands[1].position.set(-.015, -.05, -.26);
+}
+// C toggles the view on a keyboard; the title screen and the pause menu have the switch
+addEventListener('keydown', e => { if (e.code === 'KeyC' && !e.repeat && G.mode === 'play' && !Object.values(CTRL.keys).includes('KeyC') && !(e.target && e.target.tagName === 'INPUT') && !CAPTURE) { CTRL.view = FPV() ? 'tp' : 'fp'; saveCtrl(); syncView(); toast(FPV() ? 'First person view' : 'Third person view'); } });
+function syncView() { for (const id of ['viewSeg', 'viewSeg2']) { const el = $(id); if (el) el.querySelectorAll('[data-w]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.w === (CTRL.view || 'tp')))); } }
+
 /* ===== rules.js ===== */
 /* ───────── the rules: survivors, guns, zombies, waves, coins, doors, the crate, drinks and drops ───────── */
 const G = {
@@ -3089,7 +3285,7 @@ function startLeap(p) {
   const ex = L.x + L.ux * a + L.nx * dir * 1.05, ez = L.z + L.uz * a + L.nz * dir * 1.05;
   if (n.mode === 'climb') p.vault = {t: 0, d: 1.5, climb: true, x0: p.x, z0: p.z, y0: p.fy || 0, wx: L.x + L.ux * a - L.nx * .55, wz: L.z + L.uz * a - L.nz * .55, x1: ex, z1: ez, y1: L.y, arc: 0};
   else p.vault = {t: 0, d: .55, x0: p.x, z0: p.z, y0: p.y, x1: ex, z1: ez, y1: L.y, arc: .75};
-  p.vx = p.vz = 0; sfx('jump', p.isLocal ? 1 : .3);
+  p.vx = p.vz = 0; sfx('jump', p.isLocal ? 1 : .3); voSay(p, 'leap');
   return true;
 }
 function stepVault(p, dt) {
@@ -3253,7 +3449,7 @@ function hitFeedback(z, head, x, y, zz, mine) {
   goo(x, y, zz, head ? 10 : 5, head);
   if (mine) { HITM.t = .12; HITM.head = head; sfx(head ? 'head' : 'hit', .9); }
 }
-function startReload(p) { const g = gunOf(p); if (p.reloadT > 0 || g.res <= 0 || g.mag >= magOf(g) || p.down) return; p.reloadT = p.reloadD = reloadOf(p, g); p.anim = 'reload'; sfx('reload', p.isLocal ? 1 : .3); }
+function startReload(p) { const g = gunOf(p); if (p.reloadT > 0 || g.res <= 0 || g.mag >= magOf(g) || p.down) return; p.reloadT = p.reloadD = reloadOf(p, g); if (!p.remote) voSay(p, 'reload'); p.anim = 'reload'; sfx('reload', p.isLocal ? 1 : .3); }
 function swapGun(p, to) { if (p.guns.length < 2 || p.down) return; const n = to ?? (p.cur + 1) % p.guns.length; if (n === p.cur || !p.guns[n]) return; p.cur = n; p.reloadT = 0; p.swapT = .45; startAnim(p, 'swap', .45); sfx('swap', p.isLocal ? 1 : .3); }
 function knife(p) {
   if (p.down || p.dead || p.knifeCD > 0) return; p.knifeCD = .6; startAnim(p, 'knife', .45); sfx('knife', p.isLocal ? 1 : .3);
@@ -3293,7 +3489,7 @@ function playerUse(p, held, dt) {
   if (!held || !t) { p.useT = 0; p.useKey = ''; p.repairT = 0; return; }
   const key = t.k + (t.D ? t.D.id : t.i ?? t.id ?? (t.W ? t.W.id : '') ?? '');
   if (key !== p.useKey) { p.useKey = key; p.useT = 0; }
-  if (t.k === 'revive') { p.anim = 'revive'; p.animT = .1; p.useT += dt; if (p.useT >= t.hold) { p.useT = 0; requestAct(p, ['r', t.who.remote ? t.who.peer : 'p' + t.who.id]); } return; }
+  if (t.k === 'revive') { p.anim = 'revive'; p.animT = .1; p.useT += dt; if (p.useT >= t.hold) { p.useT = 0; requestAct(p, ['r', t.who.remote ? t.who.peer : 'p' + t.who.id]); voSay(p, 'revive'); } return; }
   if (t.k === 'repair') { p.anim = 'use'; p.animT = .1; p.repairT += dt; const per = lookOf(p) === 'abhi' ? .45 : .9; if (p.repairT >= per) { p.repairT = 0; requestAct(p, ['rp', t.W.id]); sfx('plank', p.isLocal ? 1 : .3); } return; }
   if (t.k === 'had') return;
   // buying: one press does it (holding repeats only after a pause)
@@ -3302,10 +3498,10 @@ function playerUse(p, held, dt) {
   if (t.cost && coinsOf(p) < t.cost) { if (p.isLocal) { toast(`You need ${t.cost} coins`); sfx('nope'); } return; }
   if (t.k === 'door') requestAct(p, ['bd', t.D.id]);
   else if (t.k === 'rack') requestAct(p, ['bg', t.i]);
-  else if (t.k === 'drink') requestAct(p, ['bk', DRINKIDS.indexOf(t.id)]);
-  else if (t.k === 'crate') requestAct(p, ['bc']);
+  else if (t.k === 'drink') { requestAct(p, ['bk', DRINKIDS.indexOf(t.id)]); voSay(p, 'drink'); }
+  else if (t.k === 'crate') { requestAct(p, ['bc']); voSay(p, 'crate'); }
   else if (t.k === 'take') requestAct(p, ['tk']);
-  else if (t.k === 'kiln') requestAct(p, ['up', GUNS[gunOf(p).id].idx]);
+  else if (t.k === 'kiln') { requestAct(p, ['up', GUNS[gunOf(p).id].idx]); voSay(p, 'kiln'); }
 }
 const coinsOf = p => p.coins;
 const areaOpen = k => !!(AREAS[k] && AREAS[k].open) || DOORS.some(D => D.open && D.links.includes(k));
@@ -3348,7 +3544,7 @@ function applyAct(p, a) {
   }
 }
 function requestAct(p, a) { if (G.net === 'client' && p.isLocal) netAct(a); else if (G.net !== 'client') applyAct(p, a); }
-function reviveLocal(p) { p.down = false; p.downT = 0; p.hp = p.maxhp * .5; p.lastHurt = G.sim; sfx('revive', p.isLocal ? 1 : .4); if (p.isLocal) toast('Back on your feet'); }
+function reviveLocal(p) { voSay(p, 'revived'); p.down = false; p.downT = 0; p.hp = p.maxhp * .5; p.lastHurt = G.sim; sfx('revive', p.isLocal ? 1 : .4); if (p.isLocal) toast('Back on your feet'); }
 // things the host gives a player: applied at once for players on this machine, mailed to remote ones
 const NETC = {dmg: {}, rev: {}}, MAIL = {};
 function give(p, kind, v) {
@@ -3372,7 +3568,7 @@ function rollGun(p) {
   for (const k of pool) { r -= GUNS[k].box ?? 1; if (r <= 0) return k; } return pool[0] || 'buzz';
 }
 function openDoor(D) {
-  D.open = true; D.col.on = false; D.sign.visible = false; D.fallT = 0; rebuildNav();
+  D.open = true; D.col.on = false; D.sign.visible = false; D.fallT = 0; rebuildNav(); voSay(G.local, 'door');
   if (!G.headless) { puff(D.x, (D.y || 0) + .3, D.z, 24, FXC.dust, 1.2); sfx('door'); banner(D.name + ' is open', '', 1.8); }
 }
 function stepCrate(dt) {
@@ -3431,9 +3627,11 @@ function hurtZombie(z, dmg, by, flags, hits = 1) {
 function killZombie(z, by, flags) {
   if (z.st === 'die') return;
   z.st = 'die'; z.stT = 0; z.hp = 0; G.stats.kills = (G.stats.kills || 0) + 1;
+  if (by) voKill(by, flags & 1);
   if (by) { by.stats.kills++; if (flags & 1) { by.stats.heads++; G.stats.heads = (G.stats.heads || 0) + 1; } addCoins(by, flags & 2 ? 130 : flags & 1 ? 100 : 60, true); }
   if (z.T.boss) { addCoins(by, 500); for (const p of G.players) if (p !== by) addCoins(p, 250); banner('The Stationmaster is down!', '+500 coins', 2.6); G.pups.push({id: G.nextU++, k: 'ammo', x: z.x, z: z.z, y: z.fy || 0, t: 26}); }
   else if (G.pupsWave < 4 && Math.random() < .03 && areaAt(z.x, z.z, z.fy || 0)) { G.pupsWave++; dropPup(z.x, z.z, z.fy || 0); }
+  onElemDeath(z);
   fxPush(1, z.id, flags & 1 ? 1 : 0);
 }
 // the distance field toward standing survivors, refreshed a few times a second
@@ -3449,7 +3647,7 @@ function zombieAI(dt) {
   for (let i = G.zombies.length; i--;) {
     const z = G.zombies[i], T = z.T;
     z.flash = Math.max(0, z.flash - dt * 6); z.stT += dt; z.frozen = Math.max(0, z.frozen - dt); z.shock = Math.max(0, z.shock - dt);
-    const slow = z.frozen > 0 ? .3 : 1;
+    const slow = z.frozen > 0 ? .3 : z.shock > .45 ? .12 : 1; // frozen, or stunned by a Volt's shock
     z.ph += dt * (z.fast ? 11 : 5.5) * slow * clamp(z.spdNow / 1.2, .3, 1.4);
     if (!G.headless && (z.groanT -= dt) <= 0) { z.groanT = rr(4, 10); if (G.local && Math.hypot(z.x - G.local.x, z.z - G.local.z) < 16) sfx('groan', .5); }
     if (z.st === 'die') { if (z.stT > 1.25) G.zombies.splice(i, 1); continue; }
@@ -3475,7 +3673,7 @@ function zombieAI(dt) {
       // a survivor standing at the window gets swiped through it
       const near = standers.find(p => Math.hypot(p.x - W.x, p.z - W.z) < 1.7 && Math.abs((p.fy || 0) - (W.y || 0)) < 1 && p.y - (p.fy || 0) < 1);
       if (near && W.planks < 4) { if (z.st !== 'atk') { if ((z.cd -= dt) <= 0) { z.st = 'atk'; z.stT = 0; z.hitDone = false; } } }
-      if (z.st === 'atk') { if (z.stT > .45 && !z.hitDone) { z.hitDone = true; if (near) hurtPlayer(near, T.dmg * .7, z); } if (z.stT > .9) { z.st = 'idle'; z.stT = 0; z.cd = .6; } continue; }
+      if (z.st === 'atk') { if (z.stT > .45 && !z.hitDone) { z.hitDone = true; if (near) { hurtPlayer(near, T.dmg * .7, z); onElemHit(near, z); } } if (z.stT > .9) { z.st = 'idle'; z.stT = 0; z.cd = .6; } continue; }
       if (W.planks > 0) { if (z.st !== 'tear') { z.st = 'tear'; z.stT = 0; } if (z.stT > 1.1 * (z.fast ? .7 : 1) / slow) { z.stT = 0; W.planks--; W.wob = .3; fxPush(3, W.id, 0); } continue; }
       if (!W.climbing || G.sim - W.climbing > 2) { W.climbing = G.sim; z.st = 'climb'; z.stT = 0; z.climbD = z.fast ? .7 : 1.1; } else { z.st = 'idle'; }
       continue;
@@ -3487,7 +3685,7 @@ function zombieAI(dt) {
     const reach = T.reach * (z.scale || 1) + .35;
     z.cd -= dt;
     if (z.st === 'atk') {
-      if (z.stT > .45 / slow && !z.hitDone) { z.hitDone = true; if (tgt && td < reach + .55 && tgt.y - (tgt.fy || 0) < 1.1) hurtPlayer(tgt, T.dmg, z); }
+      if (z.stT > .45 / slow && !z.hitDone) { z.hitDone = true; if (tgt && td < reach + .55 && tgt.y - (tgt.fy || 0) < 1.1) { hurtPlayer(tgt, T.dmg, z); onElemHit(tgt, z); } }
       if (z.stT > .9 / slow) { z.st = 'walk'; z.stT = 0; z.cd = T.boss ? .8 : .5; }
       continue;
     }
@@ -3521,7 +3719,7 @@ function hurtPlayerLocal(p, amt) {
   p.hp -= amt; p.lastHurt = G.sim; p.hurtT = .25; G.stats.dmgTaken = (G.stats.dmgTaken || 0) + amt;
   if (p.isLocal) { HURT.k = Math.min(1, HURT.k + amt / 60); shake(.3); rumble(.7, .4, 160); }
   sfx('hurt', p.isLocal ? 1 : .3);
-  if (p.hp <= 0) { p.hp = 0; p.down = true; p.downT = 0; p.perks &= PERKBIT.sharbat; p.maxhp = maxHpOf(p); p.reloadT = 0; p.stats.downs++; G.stats.downs = (G.stats.downs || 0) + 1; sfx('down', p.isLocal ? 1 : .4); if (G.net !== 'client') fxPush(9, p.id, 2); if (p.isLocal) toast(G.players.length > 1 ? 'You are down! A friend can hold Use next to you to help you up.' : hasPerk(p, 'sharbat') ? 'You are down. The Gulab Sharbat will get you up.' : 'You are down.', 3); }
+  if (p.hp <= 0) { voSay(p, 'down'); p.hp = 0; p.down = true; p.downT = 0; p.perks &= PERKBIT.sharbat; p.maxhp = maxHpOf(p); p.reloadT = 0; p.stats.downs++; G.stats.downs = (G.stats.downs || 0) + 1; sfx('down', p.isLocal ? 1 : .4); if (G.net !== 'client') fxPush(9, p.id, 2); if (p.isLocal) toast(G.players.length > 1 ? 'You are down! A friend can hold Use next to you to help you up.' : hasPerk(p, 'sharbat') ? 'You are down. The Gulab Sharbat will get you up.' : 'You are down.', 3); }
 }
 
 /* ───────── waves: a short break, then the next one. They never stop ───────── */
@@ -3547,7 +3745,7 @@ function stepWaves(dt) {
       // windows nearer the survivors are picked more often
       const wts = ws.map(W => { let d = 1e9; for (const p of ps) d = Math.min(d, Math.hypot(p.x - W.x, p.z - W.z)); return 1 / (1 + d / 12); });
       let r = Math.random() * wts.reduce((a, b) => a + b, 0), W = ws[0]; for (let i = 0; i < ws.length; i++) { r -= wts[i]; if (r <= 0) { W = ws[i]; break; } }
-      const type = G.wave >= 6 && Math.random() < .07 ? 'brute' : 'walker';
+      const type = G.wave >= 6 && Math.random() < .07 ? 'brute' : elemType(G.wave) || 'walker';
       const z = spawnZombie(type, W); z.slotOff = rr(-.6, .6); G.toSpawn--;
     }
   }
@@ -3567,10 +3765,90 @@ const LATER = [];
 function later(t, f) { LATER.push({t: G.sim + t, f}); }
 function stepLater() { for (let i = LATER.length; i--;) if (G.sim >= LATER[i].t) { const f = LATER[i].f; LATER.splice(i, 1); safely(f); } }
 function stepHostWorld(dt) {
-  stepNav(dt); stepWaves(dt); zombieAI(dt); stepCrate(dt); stepPups(dt);
+  stepNav(dt); stepWaves(dt); zombieAI(dt); stepCrate(dt); stepPups(dt); stepElemHost(dt);
   for (const W of WINDOWS) W.wob = Math.max(0, W.wob - dt);
   // the whole team is down: game over
   if (G.players.length && !G.over && G.players.every(p => p.down || p.dead) && !G.players.some(p => p.down && !p.remote && hasPerk(p, 'sharbat'))) endRun('over', `Overrun on wave ${G.wave}`);
+}
+
+/* ===== elem.js ===== */
+/* ───────── element zombies: fire, chemical and electric ───────── */
+// Blaze (fire): its hits set you burning; it bursts into flames when it dies and leaves fire on the ground.
+// Toxic (chemical): its hits leave acid on you; it leaves an acid puddle when it dies.
+// Volt (electric): its hits give an extra jolt; it lets out a shock when it dies that hurts survivors close by and stuns zombies close by.
+const POOLS = [];                 // fire and acid on the ground: the host hurts survivors in them, every page draws them
+const ELEMC = {fire: [2.4, 1.1, .3], acid: [.5, 1.6, .25], volt: [.7, 1.3, 2.8]};
+function elemType(wave) {          // which element zombie (if any) a new spawn is, by wave
+  const r = Math.random();
+  // each kind's own share, stacked: fire from wave 4, acid from 5, electric from 7
+  const fb = wave >= 4 ? Math.min(.08, .03 + (wave - 4) * .008) : 0, ft = wave >= 5 ? Math.min(.07, .025 + (wave - 5) * .007) : 0, fv = wave >= 7 ? Math.min(.06, .02 + (wave - 7) * .007) : 0;
+  if (r < fb) return 'blaze';
+  if (r < fb + ft) return 'toxic';
+  if (r < fb + ft + fv) return 'volt';
+  return null;
+}
+// the host, when an element zombie lands a hit
+function onElemHit(p, z) {
+  const e = z.T.elem; if (!e || !p) return;
+  if (e === 'fire') { p.burnLeft = 2; toastFor(p, 'You are on fire! It burns out in a few seconds'); if (!p.remote) voSay(p, 'fire'); }
+  else if (e === 'acid') { p.acidLeft = 3; toastFor(p, 'Acid! It eats at you for a few seconds'); if (!p.remote) voSay(p, 'acid'); }
+  else if (e === 'volt') { hurtPlayer(p, 5, z); fxPush(14, z.id, 0); }
+}
+// the host, when an element zombie dies
+function onElemDeath(z) {
+  const e = z.T.elem; if (!e) return; const y = z.fy || 0;
+  if (e === 'fire') { for (const p of G.players) if (!p.down && !p.dead && Math.hypot(p.x - z.x, p.z - z.z) < 2.5 && Math.abs((p.fy || 0) - y) < 1.5) { hurtPlayer(p, 18, null); p.burnLeft = Math.max(p.burnLeft || 0, 2); } }
+  if (e === 'volt') {
+    for (const p of G.players) if (!p.down && !p.dead && Math.hypot(p.x - z.x, p.z - z.z) < 3 && Math.abs((p.fy || 0) - y) < 1.5) hurtPlayer(p, 16, null);
+    for (const o of G.zombies) if (o !== z && o.st !== 'die' && Math.hypot(o.x - z.x, o.z - z.z) < 3.5) o.shock = Math.max(o.shock, 1.5);
+  }
+  if (e === 'fire' || e === 'acid') POOLS.push({x: z.x, z: z.z, y, r: e === 'fire' ? 2.2 : 2.7, kind: e, t: e === 'fire' ? 4.5 : 6.5, host: true});
+  if (e === 'fire' || e === 'acid') fxPush(13, e === 'fire' ? 0 : 1, Math.round(z.x * 10), Math.round(z.z * 10), Math.round(y * 10));
+}
+// the host: burning, acid and the pools hurt survivors every half second
+function stepElemHost(dt) {
+  for (let i = POOLS.length - 1; i >= 0; i--) { const P0 = POOLS[i]; if (!P0.host) continue; if ((P0.t -= dt) <= 0) { POOLS.splice(i, 1); continue; } }
+  for (const p of G.players) {
+    if (p.down || p.dead) { p.burnLeft = p.acidLeft = 0; continue; }
+    let dot = 0;
+    if (p.burnLeft > 0) { p.burnLeft -= dt; dot += 4; }
+    if (p.acidLeft > 0) { p.acidLeft -= dt; dot += 3; }
+    for (const P0 of POOLS) if (P0.host && Math.hypot(p.x - P0.x, p.z - P0.z) < P0.r && Math.abs((p.fy || 0) - P0.y) < 1) { dot += P0.kind === 'fire' ? 6 : 5; if (P0.kind === 'fire') p.burnLeft = Math.max(p.burnLeft || 0, 1); }
+    if (!dot) { p.dotT = 0; continue; }
+    p.dotT = (p.dotT || 0) - dt; if (p.dotT <= 0) { p.dotT = .5; hurtPlayer(p, dot, null); }
+  }
+}
+// every page: what the element zombies and pools look like
+const poolMeshes = [];
+for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .5, depthWrite: false, blending: THREE.AdditiveBlending})); m.visible = false; m.renderOrder = 2; scene.add(m); poolMeshes.push(m); }
+let elemFxT = 0;
+function stepElemFx(dt) {
+  // clients keep their own copy of the pools for drawing
+  for (let i = POOLS.length - 1; i >= 0; i--) { const P0 = POOLS[i]; if (P0.host) continue; if ((P0.t -= dt) <= 0) POOLS.splice(i, 1); }
+  poolMeshes.forEach((m, i) => {
+    const P0 = POOLS[i]; if (!P0 || G.headless) { m.visible = false; return; }
+    m.visible = true; m.position.set(P0.x, P0.y + .04, P0.z); const f = Math.min(1, P0.t / 1.2);
+    m.scale.setScalar(P0.r * (.92 + Math.sin(G.time * 9 + i) * .04)); m.material.color.setRGB(...(P0.kind === 'fire' ? [1, .42, .1] : [.35, 1, .2])); m.material.opacity = (P0.kind === 'fire' ? .55 + Math.sin(G.time * 17 + i) * .12 : .45) * f;
+  });
+  if (G.headless) return;
+  elemFxT -= dt; if (elemFxT > 0) return; elemFxT = .08;
+  for (const P0 of POOLS) { const a = rr(0, 6.28), d = rr(0, P0.r * .9); if (P0.kind === 'fire') emit(PA, P0.x + Math.cos(a) * d, P0.y + .1, P0.z + Math.sin(a) * d, rr(-.3, .3), rr(1.5, 3), rr(-.3, .3), rr(.4, .8), rr(.3, .6), ...ELEMC.fire, 1, -1, 1.5, -.3); else emit(PN, P0.x + Math.cos(a) * d, P0.y + .15, P0.z + Math.sin(a) * d, rr(-.2, .2), rr(.3, .8), rr(-.2, .2), rr(.6, 1.1), rr(.25, .45), ...ELEMC.acid, .8, -.5, 1, .4); }
+  for (const z of G.zombies) {
+    const e = z.T.elem; if (!e || z.st === 'die' || Math.hypot(z.x - CAM.x, z.z - CAM.z) > 40) continue;
+    const s = z.T.s, y = (z.y || 0) + rr(.6, 1.6) * s;
+    if (e === 'fire') emit(PA, z.x + rr(-.25, .25), y, z.z + rr(-.25, .25), rr(-.3, .3), rr(1.2, 2.4), rr(-.3, .3), rr(.3, .55), rr(.25, .45), ...ELEMC.fire, 1, -1, 1.5, -.3);
+    else if (e === 'acid') emit(PN, z.x + rr(-.3, .3), y, z.z + rr(-.3, .3), rr(-.3, .3), rr(.2, .7), rr(-.3, .3), rr(.6, 1), rr(.2, .35), ...ELEMC.acid, .7, -.3, 1, .5);
+    else if (Math.random() < .35) { const a = rr(0, 6.28); bolt(z.x, y, z.z, z.x + Math.cos(a) * .6, y + rr(-.3, .4), z.z + Math.sin(a) * .6); }
+  }
+}
+// every page, when an element zombie dies or jolts someone
+// a friend's page: the host says where a fire patch or acid puddle is
+function elemPoolFx(k, x, z, y) { if (G.net !== 'client') return; const e = k ? 'acid' : 'fire'; POOLS.push({x: x / 10, z: z / 10, y: y / 10, r: k ? 2.7 : 2.2, kind: e, t: k ? 6.5 : 4.5}); }
+function elemDeathFx(z) {
+  const e = z.T.elem; if (!e) return; const y = z.fy || z.y || 0;
+  if (e === 'fire') { burst(PA, z.x, y + 1, z.z, 34, 4, .6, .6, ELEMC.fire, 2, 3); puff(z.x, y + .4, z.z, 14, [.25, .2, .2], 1.2); sfx('boom', .35); }
+  else if (e === 'acid') { burst(PN, z.x, y + 1, z.z, 26, 2.6, .8, .45, ELEMC.acid, 6, 2); sfx('tear', .4); }
+  else { for (let i = 0; i < 6; i++) { const a = i * 1.05; bolt(z.x, y + 1, z.z, z.x + Math.cos(a) * 3, y + rr(.3, 1.4), z.z + Math.sin(a) * 3); } burst(PA, z.x, y + 1, z.z, 26, 4, .35, .35, ELEMC.volt, 2, 2); sfx('spark', .6); }
 }
 
 /* ===== bots.js ===== */
@@ -3673,6 +3951,8 @@ function botThink(p, dt) {
     }
   }
   if (go) { const [mx, mz, d] = botGo(p, go[0], go[1], go[2] || 0); I.mx = mx; I.mz = mz; I.sprint = d > 8 && !z; if (!z) p.yaw = dampAng(p.yaw, Math.atan2(mx, mz), 8, dt); }
+  // step out of fire and acid on the ground, like a person would
+  for (const P0 of POOLS) { const ex = p.x - P0.x, ez = p.z - P0.z, e = Math.hypot(ex, ez); if (e < P0.r + .6 && Math.abs((p.fy || 0) - P0.y) < 1) { I.mx += ex / (e || 1) * 1.6; I.mz += ez / (e || 1) * 1.6; I.sprint = true; } }
   const l = Math.hypot(I.mx, I.mz); if (l > 1) { I.mx /= l; I.mz /= l; }
   if (I.fire) I.sprint = false;
   return I;
@@ -3711,6 +3991,7 @@ function clearWorld() {
 }
 function newRun(opts = {}) {
   clearWorld();
+  POOLS.length = 0;
   Object.assign(G, {time: 0, sim: 0, wave: 0, phase: 'pre', phaseT: 5, toSpawn: 0, spawnT: 0, bossDue: false, dbl: 0, insta: 0, stats: {kills: 0, heads: 0, downs: 0, revives: 0, wave: 0, cleared: 0}, fx: [], fxN: 0, nextZ: 1, nextU: 1, over: null,
     crate: {spot: 0, st: 'idle', t: 0, gun: null, owner: 0, uses: 0, moveAt: 3 + Math.floor(Math.random() * 4)}});
   G.net = opts.net || 'solo';
@@ -3764,6 +4045,14 @@ function stepCamera(dt) {
   const pitch = CAM.pitch + CAM.recoil, d = aimDir(CAM.yaw, pitch);
   const rx = -Math.cos(CAM.yaw), rz = Math.sin(CAM.yaw);
   const down = p.down || p.dead, dist = (down ? 5 : mix(CAM.dist, 2.2, CAM.aimK)) * (portrait ? 1.12 : 1), side = down ? 0 : mix(CAM.side, .55, CAM.aimK);
+  if (FPV() && !down) { // first person: the camera at the eyes, a little ahead of the face
+    const s0 = FEEL.shake; FEEL.shake = Math.max(0, s0 - dt * 2);
+    const ex = p.x + Math.sin(CAM.yaw) * .18, ez = p.z + Math.cos(CAM.yaw) * .18, ey = p.y + 1.62;
+    CAM.x = ex; CAM.y = ey; CAM.z = ez;
+    camera.position.set(ex + rr(-s0, s0) * .05, ey + rr(-s0, s0) * .05, ez); camera.lookAt(ex + d.x * 10, ey + d.y * 10, ez + d.z * 10);
+    const fov0 = (portrait ? 78 : 70) - CAM.aimK * 18; if (Math.abs(camera.fov - fov0) > .05) { camera.fov = fov0; camera.updateProjectionMatrix(); }
+    return;
+  }
   const py = p.y + (down ? 1.2 : 1.78), px = p.x + rx * side, pz = p.z + rz * side;
   // pull the camera in when a wall is behind
   const bx = -d.x, bz = -d.z, bl = Math.hypot(bx, bz) || 1;
@@ -3864,15 +4153,18 @@ function playFx(f, local) {
   if (G.headless) return;
   const k = f[1];
   if (k === 0) { if (G.net === 'client') { const z = G.zombies.find(q => q.id === f[2]); if (z) z.flash = 1; } }
-  else if (k === 1) { const z = G.zombies.find(q => q.id === f[2]); if (z) { if (G.net === 'client' && z.st !== 'die') { z.st = 'die'; z.stT = 0; } goo(z.x, z.y + 1, z.z, f[3] ? 16 : 10, true); sfx('zdie', .7); if (f[3] && Math.hypot(z.x - CAM.x, z.z - CAM.z) < 30) burst(PN, z.x, z.y + 1.6 * z.T.s, z.z, 10, 3, .6, .2, [.35, .6, .15]); } }
+  else if (k === 1) { const z = G.zombies.find(q => q.id === f[2]); if (z) { if (G.net === 'client' && z.st !== 'die') { z.st = 'die'; z.stT = 0; } goo(z.x, z.y + 1, z.z, f[3] ? 16 : 10, true); sfx('zdie', .7); elemDeathFx(z); if (f[3] && Math.hypot(z.x - CAM.x, z.z - CAM.z) < 30) burst(PN, z.x, z.y + 1.6 * z.T.s, z.z, 10, 3, .6, .2, [.35, .6, .15]); } }
   else if (k === 2) { if (f[3] === 2) { banner('Wave ' + f[2] + ' cleared', 'Next wave in 10 seconds. Fix the planks!', 2.6); sfx('waveEnd'); } else { banner('Wave ' + f[2], f[3] ? 'The Stationmaster is coming…' : f[2] === 1 ? 'Here they come' : '', 2.6); sfx('wave'); } }
+  if (k === 2 && G.local) voSay(G.local, f[3] === 2 ? 'clear' : f[3] ? 'boss' : 'wave', f[3] !== 2);
   else if (k === 3) { const W = WINDOWS[f[2]]; if (W) { if (f[3]) { burst(PN, W.x, (W.y || 0) + 1.4, W.z, 5, 1.5, .4, .15, FXC.wood); } else { burst(PN, W.x, (W.y || 0) + 1.4, W.z, 8, 2.5, .6, .2, FXC.wood); sfx('tear', Math.hypot(W.x - CAM.x, W.z - CAM.z) < 14 ? .8 : .2); } } }
+  else if (k === 13) elemPoolFx(f[2], f[3], f[4], f[5]);
+  else if (k === 14) { const z = G.zombies.find(q => q.id === f[2]); if (z) { const p = G.players.reduce((b, q) => !b || Math.hypot(q.x - z.x, q.z - z.z) < Math.hypot(b.x - z.x, b.z - z.z) ? q : b, null); if (p) { bolt(z.x, (z.y || 0) + 1.3, z.z, p.x, (p.y || 0) + 1.2, p.z); burst(PA, p.x, (p.y || 0) + 1.2, p.z, 10, 2, .3, .25, ELEMC.volt, 2, 1); sfx('spark', .5); } } }
   else if (k === 4) { const D = DOORS[f[2]]; if (D && !D.open && G.net === 'client') openDoor(D); }
   else if (k === 5) { if (!local || !G.players.find(q => q.id === f[2] && q.isLocal)) sfx('buy', .3); }
   else if (k === 6) { if (G.net === 'client') { boomFx(f[2] / 10, f[3] / 10, f[4] / 10); sfx('boom', .6); } }
   else if (k === 7) sfx('drink', .3);
   else if (k === 8) { const sp = CRATE_SPOTS[G.crate.spot]; if (f[2] === 0) sfx('crate'); else if (f[2] === 3) { sfx('chicken'); banner('Squawk!', 'The rubber chicken is moving the crate to the other spot', 2.6); } else if (f[2] === 4) { toast('The Magic Crate is now in the ' + CRATE_SPOTS[G.crate.spot].name); } else if (f[2] === 1) sfx('pup', .5); }
-  else if (k === 9) { const p = G.players.find(q => q.id === f[2]); if (f[3] === 0 && p) burst(PA, p.x, p.y + 1, p.z, 24, 2, 1, .25, FXC.heal, -1, 1); }
+  else if (k === 9) { const p = G.players.find(q => q.id === f[2]); if (p && G.net === 'client' && !p.isLocal) voSay(p, f[3] === 2 ? 'down' : f[3] === 0 ? 'revived' : '_'); if (f[3] === 0 && p) burst(PA, p.x, p.y + 1, p.z, 24, 2, 1, .25, FXC.heal, -1, 1); }
   else if (k === 10) { const P = PUPS[PUPIDS[f[2]]]; banner(P.name + '!', {ammo: 'Full ammo for everyone', double: 'Double coins for 30 seconds', boom: 'Every zombie gone, +400 coins', insta: 'Every hit kills for 30 seconds', fix: 'All windows boarded, +200 coins'}[PUPIDS[f[2]]], 2.2); sfx('pup'); burst(PA, f[3] / 10, 1, f[4] / 10, 30, 3, .8, .3, [2, 2, 1]); }
   else if (k === 12) { KILN.t = 2.6; sfx('pup', .8); sfx('crate', .5); burst(PA, KILN.x, 1.2, KILN.z - .8, 40, 3, .9, .3, [2.4, 1, 3.6], -1, 2); const p = G.players.find(q => q.id === f[2]); if (p && !p.isLocal) toast(`${p.name} upgraded the ${GUNS[GUNIDS[f[3]]].name} into the ${UPNAME[GUNIDS[f[3]]]}`); }
   else if (k === 11) { if (f[3]) { banner('The Stationmaster!', 'He whistles for more. Aim for his head.', 3); sfx('boss'); shake(.6); } else sfx('whistle'); }
@@ -4143,7 +4435,7 @@ function hud(raw) {
   let h = '';
   if (p.down) h = p.dead ? 'You are out until the next wave' : G.players.length > 1 ? 'You are down. A friend can help you up.' : '';
   else if (u) { h = u.cost ? `${T} to ${u.label} <b>${u.cost}</b>` : u.k === 'had' ? u.label : `${T} to ${u.label}`; if (u.cost && p.coins < u.cost) h += ' (not enough coins)'; }
-  else if (g.mag === 0 && g.res === 0 && p.guns.every(q => q.mag + q.res === 0)) h = 'Out of ammo: buy ammo at a wall rack or try the crate';
+  else if (g.mag === 0 && g.res === 0 && p.guns.every(q => q.mag + q.res === 0)) { h = 'Out of ammo: buy ammo at a wall rack or try the crate'; if (!p.saidNoAmmo) { p.saidNoAmmo = voSay(p, 'noammo', true); } } else p.saidNoAmmo = false;
   if (!h && !p.down && !p.vault) { const n = leapNear(p); if (n) { const J = 'Press ' + keyLabel('jump'); h = n.mode === 'climb' ? `${J} at the drainpipe to climb in` : n.mode === 'out' ? `${J} to jump out of the window` : `${J} to climb in through the window`; } }
   $('hint').innerHTML = h; $('hint').classList.toggle('on', !!h);
   $('tUse').classList.toggle('hot', !!u && u.k !== 'had'); $('tUse').textContent = u ? ({revive: 'Help', repair: 'Fix', door: 'Open', rack: 'Buy', drink: 'Drink', crate: 'Crate', take: 'Take', kiln: 'Upgrade'}[u.k] || 'Use') : 'Use';
@@ -4160,13 +4452,18 @@ SEG('qualSeg', 'q', setQuality); SEG('qualSeg2', 'q', setQuality);
 SEG('botSeg', 'b', v => { SEL.bots = +v; });
 SEG('fillSeg', 'f', v => { SEL.fill = v === '1'; lobbyPresence(); renderLobby(); });
 SEG('sensSeg', 'v', v => { IN.sens = +v; });
+for (const id of ['viewSeg', 'viewSeg2']) SEG(id, 'w', v => { CTRL.view = v; saveCtrl(); syncView(); });
+syncView();
+for (const id of ['voiceSeg', 'voiceSeg2']) SEG(id, 'v', v => { VO.on = v === '1'; try { localStorage.setItem('dj-voice', VO.on ? '1' : '0'); } catch (_) {} if (!VO.on && window.speechSynthesis) speechSynthesis.cancel(); syncVoice(); });
+function syncVoice() { for (const id of ['voiceSeg', 'voiceSeg2']) $(id).querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.v === '1') === !!VO.on))); }
+syncVoice();
 for (const id of ['fpsSeg', 'fpsSeg2']) SEG(id, 'f', v => { CTRL.fps = v === '1'; saveCtrl(); syncFps(); });
 function syncFps() { for (const id of ['fpsSeg', 'fpsSeg2']) $(id).querySelectorAll('[data-f]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.f === '1') === !!CTRL.fps))); }
 syncFps();
 const perkLine = () => { $('perkT').textContent = `${LOOKS[SEL.ch].name}, ${LOOKS[SEL.ch].role.toLowerCase()}: ${LOOKS[SEL.ch].perk}.`; };
 $('soloBtn').onclick = () => { audioInit(); sfx('ui'); G.mode = 'select'; screen('select'); charCards($('chars'), perkLine); perkLine(); mapCards($('maps'), mapLine); mapLine(); };
 $('selBack').onclick = () => { G.mode = 'title'; screen('title'); };
-$('selGo').onclick = () => { audioInit(); FS.auto(); newRun({net: 'solo'}); };
+$('selGo').onclick = () => { audioInit(); FS.auto(); voUnlock(); newRun({net: 'solo'}); };
 $('hostBtn').onclick = () => { audioInit(); sfx('ui'); openLobby('host'); };
 $('joinBtn').onclick = () => { audioInit(); sfx('ui'); openLobby('join'); };
 function fillHowKeys() {
@@ -4177,15 +4474,15 @@ $('howBtn').onclick = () => { fillHowKeys(); show('how', true); };
 $('ctlBtn').onclick = () => { sfx('ui'); openCtl(); };
 $('ctlBtn2').onclick = () => { sfx('ui'); openCtl(); };
 $('howX').onclick = () => show('how', false);
-$('joinGo').onclick = () => { FS.auto(); joinWith($('joinCode').value); };
+$('joinGo').onclick = () => { FS.auto(); voUnlock(); joinWith($('joinCode').value); };
 $('joinCode').addEventListener('keydown', e => { if (e.key === 'Enter') joinWith(e.target.value); });
 $('readyBtn').onclick = () => { SEL.ready = !SEL.ready; lobbyPresence(); renderLobby(); sfx('ui'); };
-$('startBtn').onclick = () => { audioInit(); FS.auto(); startHostRun(); };
+$('startBtn').onclick = () => { audioInit(); FS.auto(); voUnlock(); startHostRun(); };
 $('lobbyBack').onclick = async () => { await netClose(); G.mode = 'title'; screen('title'); };
 $('pauseBtn').onclick = () => { if (!IN.editing) pauseGame(); };
 $('resume').onclick = () => resumeGame();
 $('quit').onclick = () => toMenu();
-$('again').onclick = () => { FS.auto(); if (G.net === 'host') { G.over = null; startHostRun(); } else newRun({net: 'solo'}); };
+$('again').onclick = () => { FS.auto(); voUnlock(); if (G.net === 'host') { G.over = null; startHostRun(); } else newRun({net: 'solo'}); };
 $('menu').onclick = () => toMenu();
 async function toMenu() { await netClose(); clearWorld(); G.local = null; G.net = 'solo'; G.mode = 'title'; screen('title'); castVisible(true); }
 
@@ -4222,7 +4519,9 @@ function updateSky(dt) {
 const _cv = V3();
 function poseWorld(dt) {
   const t = skyU.time.value;
+  stepViewModel(dt);
   for (const p of G.players) { p.C.root.position.set(p.x, p.y, p.z); p.C.root.rotation.y = p.yaw; p.gun = gunOf(p).id; p.gunUp = !!gunOf(p).up; poseSurvivor(p.C, p, dt); p.C.ring.visible = G.players.length > 1 && !p.dead; p.C.root.visible = !p.dead; }
+  if (G.local && G.local.C) G.local.C.root.visible = !(FPV() && !G.local.down && !G.local.dead && G.mode === 'play');
   poseZombies(t);
   drawPlanks(t);
   // doors falling away
@@ -4299,7 +4598,7 @@ function frame(now) {
     CAST.forEach((c, i) => { c.root.position.set(CAMO.x - 5 + i * 2, 0, CAMO.z - 1.6 - (i % 2) * .7); poseSurvivor(c, {id: i, speedNow: 0, anim: G.mode === 'select' && i === SEL.ch ? 'cheer' : 'idle', animK: 0, gun: CASTG[i], pitch: .05}, raw); c.root.scale.setScalar(G.mode === 'select' && i === SEL.ch ? 1.12 : 1); });
   } else if (!playing && G.local && !window.DJ_CAMLOCK) safely(stepCamera, raw);
   safely(updateSky, raw); safely(poseWorld, raw);
-  stepParticles(PA, raw); stepParticles(PN, raw); stepLobs(raw); stepTracers(raw); stepFlashes(raw); stepFloats(raw);
+  stepElemFx(raw); stepParticles(PA, raw); stepParticles(PN, raw); stepLobs(raw); stepTracers(raw); stepFlashes(raw); stepFloats(raw);
   safely(ambient, raw, camera.position.x, camera.position.z);
   flashK *= Math.exp(-raw * 7); flashL.intensity = flashK;
   PA.m.uniforms.ph.value = PN.m.uniforms.ph.value = renderer.domElement.height * Q.scale / (2 * Math.tan(camera.fov * Math.PI / 360));
@@ -4323,7 +4622,7 @@ setTimeout(() => { G.mode = 'title'; screen('title'); STATS.readyMs = Math.round
 
 /* test hooks */
 window.DJ = {pingOf, KILN, UPNAME, UPCOL, TRACERS, gunName, LOOKS, chooseMap, MAPLIST, HAZ, hazardAt, get map() { return CUR.id; }, G, NET, Q, IN, STATS, FT, CAM, GUNS, ZT, WINDOWS, DOORS, RACKS, DRINKS, CRATE_SPOTS, NAV, LAYOUTS, FLOORS, RAMPS, STALLS, standY, layerOf, renderer, scene, camera, press, release, simulate, newRun, setQuality, applyAct, spawnZombie, startHostRun, joinWith, openLobby, endRun, hostSnapshot, areaOpen, openDoor, receive, give, useTargetOf, rayWalls, collide,
-  LEAPS, LEVELS, leapNear, openDoor, rebuildNav, navField, areaAt, rayWalls, navIdx, navDir, navNear, teleport(x, z, y = 0) { const p = G.local; p.x = x; p.z = z; p.fy = p.y = y; }, wallDist3, rayZombies, rampAt, floorAt, SLABS, explode, killAll() { for (const z of G.zombies) killZombie(z, null, 0); }, coins(n) { G.local.coins += n; }, ready: true};
+  LEAPS, LEVELS, leapNear, POOLS, elemType, VO, voSay, FPV, VM, GUNGEO, get lastFxN() { return lastFxN; }, killZombie, hurtZombie, onElemHit, CTRL, openDoor, rebuildNav, navField, areaAt, rayWalls, navIdx, navDir, navNear, teleport(x, z, y = 0) { const p = G.local; p.x = x; p.z = z; p.fy = p.y = y; }, wallDist3, rayZombies, rampAt, floorAt, SLABS, explode, killAll() { for (const z of G.zombies) killZombie(z, null, 0); }, coins(n) { G.local.coins += n; }, ready: true};
 
 </script>
 </body>
