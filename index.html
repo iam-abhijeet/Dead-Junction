@@ -175,6 +175,7 @@ body.showhome #stickHome,body.editing #stickHome{display:block}body.editing #sti
   <div class="seg" id="viewSeg">View <button data-w="tp">Third person</button><button data-w="fp">First person</button></div>
   <div class="seg" id="voiceSeg">Voices <button data-v="0">Off</button><button data-v="1">On</button></div>
   <div class="seg" id="fpsSeg">FPS counter <button data-f="0">Off</button><button data-f="1">On</button></div>
+  <div class="seg" id="blurSeg">Motion blur <button data-m="0">Off</button><button data-m="1">On</button></div>
 </div></div>
 
 <div id="select" class="screen shade hide"><div class="card">
@@ -262,7 +263,8 @@ body.showhome #stickHome,body.editing #stickHome{display:block}body.editing #sti
 
 <div id="fsTip" class="screen shade hide" style="z-index:30"><div class="card"><h2 style="font-size:30px">Full screen on iPhone</h2><p class="tag">Safari on iPhone always keeps its own bar, so a web page can't fill the whole screen there. To play in true full screen:</p><ol class="tag" style="text-align:left;margin:0;padding-left:22px"><li>Tap the Share button in Safari</li><li>Tap <b>Add to Home Screen</b></li><li>Open Dead Junction from your Home Screen</li></ol><p class="note">It then opens with no bars, sideways or upright. Invite links still work: open the link once in Safari, then add it.</p><button class="big" id="fsTipOk">Got it</button></div></div>
 <div id="pause" class="screen shade hide"><div class="card"><h2 style="font-size:40px">Paused</h2><button class="big" id="resume">Resume</button>
-  <div class="seg" id="qualSeg2">Quality <button data-q="auto">Auto</button><button data-q="2">High</button><button data-q="1">Medium</button><button data-q="0">Low</button></div>
+  <div class="segrow"><div class="seg" id="qualSeg2">Quality <button data-q="auto">Auto</button><button data-q="2">High</button><button data-q="1">Medium</button><button data-q="0">Low</button></div>
+  <div class="seg" id="blurSeg2">Blur <button data-m="0">Off</button><button data-m="1">On</button></div></div>
   <div class="segrow"><div class="seg" id="viewSeg2">View <button data-w="tp">Third person</button><button data-w="fp">First person</button></div>
   <div class="seg" id="voiceSeg2">Voices <button data-v="0">Off</button><button data-v="1">On</button></div></div>
   <div class="segrow"><div class="seg" id="fpsSeg2">FPS <button data-f="0">Off</button><button data-f="1">On</button></div>
@@ -332,23 +334,26 @@ void main(){vec3 c=texture2D(t,vUv+vec2(-1,0)*px).rgb+texture2D(t,vUv+vec2(1,0)*
  c+=(texture2D(t,vUv+vec2(-1,-1)*px).rgb+texture2D(t,vUv+vec2(1,1)*px).rgb+texture2D(t,vUv+vec2(1,-1)*px).rgb+texture2D(t,vUv+vec2(-1,1)*px).rgb)*.5;
  gl_FragColor=vec4(c/6.,1.);}`);
 upM.blending = THREE.AdditiveBlending; upM.transparent = true;
-const compM = fsMat({t: {value: null}, bl: {value: null}, bk: {value: .8}, exp: {value: 1.05}, hurt: {value: 0}, sat: {value: 1.08}, time: {value: 0}, warm: {value: 0}, night: {value: 0}, px: {value: new THREE.Vector2()}, sharp: {value: .2}, vol: {value: null}, vpx: {value: new THREE.Vector2()}, volK: {value: 0}},
-`varying vec2 vUv;uniform sampler2D t,bl;uniform sampler2D vol;uniform float bk,exp,hurt,sat,time,warm,night,sharp,volK;uniform vec2 px,vpx;
+const compM = fsMat({t: {value: null}, bl: {value: null}, bk: {value: .8}, exp: {value: 1.05}, hurt: {value: 0}, sat: {value: 1.08}, time: {value: 0}, warm: {value: 0}, night: {value: 0}, px: {value: new THREE.Vector2()}, sharp: {value: .2}, vol: {value: null}, vpx: {value: new THREE.Vector2()}, volK: {value: 0}, dep: {value: null}, mbM: {value: new THREE.Matrix4()}, mbK: {value: 0}, mbN: {value: 7}, lut: {value: null}, gK: {value: 0}},
+`varying vec2 vUv;uniform mediump sampler3D lut;uniform float gK;uniform sampler2D t,bl;uniform highp sampler2D dep;uniform mat4 mbM;uniform float mbK;uniform int mbN;uniform sampler2D vol;uniform float bk,exp,hurt,sat,time,warm,night,sharp,volK;uniform vec2 px,vpx;
 vec3 aces(vec3 x){const float a=2.51,b=.03,c=2.43,d=.59,e=.14;return clamp((x*(a*x+b))/(x*(c*x+d)+e),0.,1.);}
 vec3 toS(vec3 c){return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));}
 void main(){vec3 c=texture2D(t,vUv).rgb;
  vec3 n=texture2D(t,vUv+vec2(px.x,0)).rgb+texture2D(t,vUv-vec2(px.x,0)).rgb+texture2D(t,vUv+vec2(0,px.y)).rgb+texture2D(t,vUv-vec2(0,px.y)).rgb;
  c=max(c+(c*4.-n)*sharp*.25,0.);
+ if(mbK>0.){float A=clamp(texture2D(t,vUv).a,0.,1.);vec4 q=mbM*vec4(vec3(vUv,texture2D(dep,vUv).r)*2.-1.,1.);vec2 v=q.w>0.?(vUv-(q.xy/q.w*.5+.5))*mbK:vec2(0.);float L=length(v);v*=min(1.,.04/max(L,1e-6)); // where this dot of the street was a moment ago
+  if(A>.02&&L>px.x){float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),W=.001;vec3 s=c*.001;for(int i=0;i<mbN;i++){vec4 g=texture2D(t,vUv+v*((float(i)+j)/float(mbN)-.5));float w=clamp(g.a,0.,1.);w*=w;s+=min(g.rgb,vec3(12.))*w;W+=w;}c=mix(c,s/W,A);}}
  if(volK>.5){vec2 o=vpx*.75;vec4 v=(texture2D(vol,vUv+o)+texture2D(vol,vUv-o)+texture2D(vol,vUv+vec2(o.x,-o.y))+texture2D(vol,vUv+vec2(-o.x,o.y)))*.25;c=c*(1.+min(v.a*6.,1.8))+v.rgb;}
- c+=texture2D(bl,vUv).rgb*bk;
+ vec3 gl=texture2D(bl,vUv).rgb;c+=gl*bk+gK*vec3(.09,.018,.004)*dot(gl,vec3(.5,.35,.15)); // the red halo film gives bright lights
  c*=exp;
  float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,sat);
  c*=mix(vec3(1.),vec3(1.06,1.,.9),warm);c=mix(c,c*vec3(.85,.95,1.15),night*.5);
  c=aces(c);
  vec2 q=vUv-.5;c*=1.-dot(q,q)*(.7+night*.6);
  c=mix(c,vec3(.55,.03,.02),hurt*smoothstep(.15,.75,length(q))*.85);
- c=toS(c);
- c+=(fract(sin(dot(gl_FragCoord.xy+fract(time)*91.,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;
+ c=toS(c);float n0=fract(sin(dot(gl_FragCoord.xy+fract(time)*91.,vec2(12.9898,78.233)))*43758.5453)-.5;
+ if(gK>.5){c=texture(lut,clamp(c,0.,1.)*.96875+.015625).rgb;float gl2=dot(c,vec3(.3,.59,.11));c+=n0*.034*(.35+.65*smoothstep(0.,.25,gl2))*(1.-.7*smoothstep(.4,.9,gl2));}
+ c+=n0/255.;
  gl_FragColor=vec4(c,1.);}`);
 const pass = (m, target) => { quad.material = m; renderer.setRenderTarget(target); renderer.render(quadScene, quadCam); };
 
@@ -4031,7 +4036,7 @@ const PADACTS = ACTS.filter(a => !['up', 'down', 'left', 'right'].includes(a[0])
 const DEF_KEYS = {up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', fire: 'Mouse0', aim: 'Mouse2', jump: 'Space', sprint: 'ShiftLeft', reload: 'KeyR', use: 'KeyE', swap: 'KeyQ', knife: 'KeyV', bomb: 'KeyG', pause: 'KeyP'};
 const DEF_PAD = {fire: 7, aim: 6, jump: 0, sprint: 10, reload: 12, use: 2, swap: 3, knife: 1, bomb: 5, pause: 9};
 const TOUCH_IDS = ['tFire', 'tJump', 'tReload', 'tUse', 'tSwap', 'tKnife', 'tBomb', 'pauseBtn'];
-const CTRL_DEF = () => ({view: 'tp', keys: {...DEF_KEYS}, msens: 1, minv: false, pad: {...DEF_PAD}, psens: 1, pinv: false, rumble: true, style: 'auto', touch: {land: {}, port: {}}, tsize: 1, talpha: 1, tsens: 1, tinv: false, stick: 'float', stickPos: {land: [.17, .7], port: [.22, .8]}, fps: false});
+const CTRL_DEF = () => ({view: 'tp', keys: {...DEF_KEYS}, msens: 1, minv: false, pad: {...DEF_PAD}, psens: 1, pinv: false, rumble: true, style: 'auto', touch: {land: {}, port: {}}, tsize: 1, talpha: 1, tsens: 1, tinv: false, stick: 'float', stickPos: {land: [.17, .7], port: [.22, .8]}, fps: false, blur: true});
 const CTRL = CTRL_DEF();
 try { const v = JSON.parse(localStorage.getItem(CTRL_KEY) || 'null'); if (v && typeof v === 'object') { for (const k of Object.keys(CTRL)) if (v[k] !== undefined && typeof v[k] === typeof CTRL[k]) CTRL[k] = typeof CTRL[k] === 'object' ? {...CTRL[k], ...v[k]} : v[k]; } } catch (_) {}
 const saveCtrl = () => { try { localStorage.setItem(CTRL_KEY, JSON.stringify(CTRL)); } catch (_) {} };
@@ -5536,7 +5541,7 @@ function resumeGame() { G.mode = 'play'; screen(); }
 
 /* ───────── buttons ───────── */
 const SEG = (id, attr, fn) => $(id).querySelectorAll(`[data-${attr}]`).forEach(b => b.onclick = () => { $(id).querySelectorAll(`[data-${attr}]`).forEach(c => c.setAttribute('aria-pressed', c === b)); fn(b.dataset[attr]); sfx('ui'); });
-function setQuality(v) { VOL.on = MIR.on = true; AQ.back = 0; if (v === 'auto') Q.mode = 'auto'; else { Q.mode = 'manual'; Q.level = +v; Q.scale = 1; } applyQuality(); syncQual(); }
+function setQuality(v) { VOL.on = MIR.on = MB.on = true; AQ.back = 0; if (v === 'auto') Q.mode = 'auto'; else { Q.mode = 'manual'; Q.level = +v; Q.scale = 1; } applyQuality(); syncQual(); }
 function syncQual() { for (const id of ['qualSeg', 'qualSeg2']) $(id).querySelectorAll('[data-q]').forEach(b => b.setAttribute('aria-pressed', b.dataset.q === (Q.mode === 'auto' ? 'auto' : String(Q.level)))); }
 SEG('qualSeg', 'q', setQuality); SEG('qualSeg2', 'q', setQuality);
 SEG('botSeg', 'b', v => { SEL.bots = +v; });
@@ -5550,6 +5555,9 @@ syncVoice();
 for (const id of ['fpsSeg', 'fpsSeg2']) SEG(id, 'f', v => { CTRL.fps = v === '1'; saveCtrl(); syncFps(); });
 function syncFps() { for (const id of ['fpsSeg', 'fpsSeg2']) $(id).querySelectorAll('[data-f]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.f === '1') === !!CTRL.fps))); }
 syncFps();
+for (const id of ['blurSeg', 'blurSeg2']) SEG(id, 'm', v => { CTRL.blur = v === '1'; saveCtrl(); syncBlur(); });
+function syncBlur() { for (const id of ['blurSeg', 'blurSeg2']) $(id).querySelectorAll('[data-m]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.m === '1') === !!CTRL.blur))); }
+syncBlur();
 const perkLine = () => { $('perkT').textContent = `${LOOKS[SEL.ch].name}, ${LOOKS[SEL.ch].role.toLowerCase()}: ${LOOKS[SEL.ch].perk}.`; };
 $('soloBtn').onclick = () => { audioInit(); sfx('ui'); G.mode = 'select'; screen('select'); charCards($('chars'), perkLine); perkLine(); mapCards($('maps'), mapLine); mapLine(); };
 $('selBack').onclick = () => { G.mode = 'title'; screen('title'); };
@@ -5674,7 +5682,7 @@ function bakeSky() {
   SKY.probe.intensity = SKY.ok ? 1 : 0; renderer.setRenderTarget(null); renderer.autoClear = ac; SKY.ms = performance.now() - t0;
 }
 function updateSky(dt) {
-  if (AO.dirty) bakeAO(); if (SKY.dirty) bakeSky();
+  bakeGrade(); if (AO.dirty) bakeAO(); if (SKY.dirty) bakeSky();
   skyU.sunDir.value.copy(MOON).multiplyScalar(-1);
   const tx = G.local ? G.local.x : 0, tz = G.local ? G.local.z : 0;
   aimMoon(tx, tz);
@@ -5750,9 +5758,61 @@ function drawMirror() {
   _mo.length = 0; const hide = o => { if (o.visible) { o.visible = false; _mo.push(o); } };
   for (const o of scene.children) if (!(o.isLight || o.isGroup || (o.isInstancedMesh && o.material.depthWrite)) || o === VM || (o.isGroup && Q.level === 0 && o !== WGROUP) || (Q.level === 0 && o.isInstancedMesh)) hide(o);
   for (const o of WGROUP.children) if (o.isSprite && !o.userData.neon) hide(o);
-  const sm = renderer.shadowMap, au = sm.autoUpdate, nu = sm.needsUpdate; sm.autoUpdate = sm.needsUpdate = false; MIR.now = true;
+  const sm = renderer.shadowMap, au = sm.autoUpdate, nu = sm.needsUpdate; sm.autoUpdate = sm.needsUpdate = false; MIR.now = true; mbA.value = 1;
   surfU.mirK.value = 0; renderer.setRenderTarget(mirRT); renderer.setClearColor(0x000000, 0); renderer.clear(true, true, false); renderer.render(scene, mirCam);
-  MIR.now = false; sm.autoUpdate = au; sm.needsUpdate = nu; for (const o of _mo) o.visible = true; surfU.mirK.value = 1;
+  MIR.now = false; mbA.value = 0; sm.autoUpdate = au; sm.needsUpdate = nu; for (const o of _mo) o.visible = true; surfU.mirK.value = 1;
+}
+/* ───────── motion blur, on the background only ─────────
+   While you sprint, drop from a window or whip the camera round, every dot of the street is smeared along the way it really moved on the screen since the last frame: its
+   place in the world comes from the depth picture, and last frame's camera says where it was. Players, zombies and guns write 0 into the alpha of the scene picture (everything
+   else writes 1): those dots are left sharp, and their colour never leaks into the street behind. Standing, walking, aiming and shooting have no blur at all */
+const MB = {on: true, k: 0, n: [5, 7, 10], shut: 1.7, last: new THREE.Matrix4(), at: [0, 0, 0, 0, 0, 0], ok: false, yaw: 0, dt: 1 / 60, live: 0};
+const mbA = {value: 0}, _mb = new THREE.Matrix4(), _mv = new THREE.Matrix4();
+function keepSharp(m) {
+  const old = m.onBeforeCompile, key = m.customProgramCacheKey() + 'sharp';
+  m.onBeforeCompile = (sh, r) => { old.call(m, sh, r); sh.uniforms.mbA = mbA; sh.fragmentShader = 'uniform float mbA;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n#ifdef OPAQUE\n gl_FragColor.a=mbA;\n#endif'); };
+  m.customProgramCacheKey = () => key;
+}
+for (const m of [CLAYV, UPMAT, zMat, zEyeMat, EYEM, vmHandM, ZI.lantern.material]) keepSharp(m);
+// how fast is it: 0 up to a walk, 1 at a full sprint, a long drop or a very quick turn
+function stepBlur(dt) {
+  const p = G.local, turn = Math.abs(angDiff(CAM.yaw, MB.yaw)) / Math.max(dt, 1e-3); MB.yaw = CAM.yaw; MB.dt = dt; let k = 0;
+  if (MB.on && CTRL.blur && p && (G.mode === 'play') && !p.down && !p.dead) { const v = speedOf(p), up = THREE.MathUtils.smoothstep; k = Math.max(p.sprint ? up(p.speedNow, v * 1.1, v * 1.4) : 0, p.air ? up(-p.vy, 7, 11) : 0, turn < 45 ? up(turn, 3.5, 8) * .8 : 0) * (1 - CAM.aimK); if (p.firing || p.firingT > 0) k = 0; }
+  MB.k = k > MB.k ? damp(MB.k, k, 7, dt) : damp(MB.k, k, 12, dt); if (MB.k < .02) MB.k = 0;
+}
+function aimBlur() {
+  const u = compM.uniforms, e = camera.matrixWorld.elements, o = MB.at; _mv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  const near = MB.ok && Math.hypot(e[12] - o[0], e[13] - o[1], e[14] - o[2]) < 1.5 && e[8] * o[3] + e[9] * o[4] + e[10] * o[5] > .8; // a cut or a jump of the camera is not a movement
+  MB.live = MB.k > 0 && near && VOL.ok[curSamples] ? 1 : 0; u.mbK.value = MB.live ? MB.k * MB.shut * Math.min(1.5, 1 / 60 / Math.max(MB.dt, 1 / 240)) : 0;
+  if (MB.live) { u.dep.value = rtScene.depthTexture; u.mbN.value = MB.n[Q.level]; u.mbM.value.multiplyMatrices(MB.last, _mb.copy(_mv).invert()); }
+  MB.last.copy(_mv); MB.ok = true; o[0] = e[12]; o[1] = e[13]; o[2] = e[14]; o[3] = e[8]; o[4] = e[9]; o[5] = e[10];
+}
+/* ───────── colour grade: the last pass, from game look to cinema look ─────────
+   Film people grade a finished picture with a colour cube: every colour goes in and a chosen one comes out. One small cube is worked out per look when a map is built, and the
+   last pass reads it once per dot. In it: a film curve (soft blacks, a firm middle, bright parts that roll off instead of clipping), layers of dye that mix a little, cool or
+   coloured shade against warm lights, and strong colours only in the middle tones. On top the last pass adds fine moving grain and a faint red halo round bright lights */
+const GRADE = {n: 32, key: '', on: 1, tex: null};
+const GRADES = { // sh: colour of the shade. hi: colour of the lights. con: firmness. sat: strength of colours. mix: how much the dyes run into each other. lift: how far blacks are raised
+  junction: {sh: [-.034, .02, .052], hi: [1.08, 1.01, .84], con: .42, sat: 1.04, mix: .08, lift: .016},
+  bazaar: {sh: [-.03, .02, .04], hi: [1.08, .99, .88], con: .46, sat: .98, mix: .09, lift: .014},
+  temple: {sh: [-.012, .004, .05], hi: [1.16, 1.0, .74], con: .42, sat: .92, mix: .17, lift: .016},
+  forge: {sh: [-.03, .012, .062], hi: [1.05, 1.03, .92], con: .34, sat: .95, mix: .15, lift: .022},
+  frost: {sh: [-.02, .004, .034], hi: [1.09, 1.01, .87], con: .46, sat: 1.0, mix: .07, lift: .012},
+};
+function gradeOne(r, g, b, P, o) {
+  const sm = (a, b2, x) => { const t = clamp((x - a) / (b2 - a)); return t * t * (3 - 2 * t); }, lum = (x, y, z) => x * .3 + y * .59 + z * .11, m = P.mix;
+  let R = r * (1 - m) + g * m * .7 + b * m * .3, G = g * (1 - m) + r * m * .5 + b * m * .5, B = b * (1 - m) + g * m * .6 + r * m * .4; // dyes
+  const curve = x => { const s = x < .4 ? .4 * Math.pow(x / .4, 1.35) : 1 - .6 * Math.pow((1 - x) / .6, 1.45); return mix(x, s, P.con); };
+  const l0 = lum(R, G, B), l1 = curve(l0), k = l0 > 1e-4 ? l1 / l0 : 1; R = mix(R * k, curve(R), .4); G = mix(G * k, curve(G), .4); B = mix(B * k, curve(B), .4); // mostly on brightness, so colours keep their hue
+  let l = lum(R, G, B); const w = P.sat * (.86 + .2 * sm(.04, .3, l) - .22 * sm(.6, 1, l)); R = l + (R - l) * w; G = l + (G - l) * w; B = l + (B - l) * w;
+  const s = Math.pow(1 - clamp(l), 2.2), h = sm(.3, .95, l); // split tone: shade one way, lights the other
+  R = (R + P.sh[0] * s) * mix(1, P.hi[0], h); G = (G + P.sh[1] * s) * mix(1, P.hi[1], h); B = (B + P.sh[2] * s) * mix(1, P.hi[2], h);
+  const roll = x => { x = Math.max(0, P.lift + x * (1 - P.lift)); return x < .8 ? x : .8 + .18 * (1 - Math.exp(-(x - .8) / .18)); }; o[0] = roll(R); o[1] = roll(G); o[2] = roll(B);
+}
+function bakeGrade() {
+  const id = CUR.theme || CUR.id; if (GRADE.key === id) return; GRADE.key = id; const n = GRADE.n, P = GRADES[id] || GRADES.junction, d = new Uint16Array(n * n * n * 4), o = [0, 0, 0], H = THREE.DataUtils.toHalfFloat; let i = 0;
+  for (let b = 0; b < n; b++) for (let g = 0; g < n; g++) for (let r = 0; r < n; r++) { gradeOne(r / (n - 1), g / (n - 1), b / (n - 1), P, o); d[i++] = H(o[0]); d[i++] = H(o[1]); d[i++] = H(o[2]); d[i++] = H(1); }
+  if (GRADE.tex) GRADE.tex.dispose(); const t = GRADE.tex = new THREE.Data3DTexture(d, n, n, n); t.format = THREE.RGBAFormat; t.type = THREE.HalfFloatType; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; compM.uniforms.lut.value = t;
 }
 /* ───────── light beams in the fog ─────────
    Headlights and street lamps shine through light fog. Each beam is a cone (fires are balls) worked out in a small picture of its own: for every dot, the part of the line of
@@ -5817,12 +5877,12 @@ function render() {
   renderer.setRenderTarget(rtScene); renderer.setClearColor(FOG, 1); renderer.clear(true, true, false);
   renderer.render(scene, camera);
   renderer.setClearColor(0x000000, 1);
-  drawBeams();
+  drawBeams(); aimBlur();
   const levels = Q.bloomLv[Q.level];
   let src = rtScene;
   for (let i = 0; i < levels; i++) { const r = rtB[i]; downM.uniforms.t.value = src.texture; downM.uniforms.px.value.set(1 / src.width, 1 / src.height); downM.uniforms.first.value = i ? 0 : 1; pass(downM, r); src = r; }
   for (let i = levels - 1; i > 0; i--) { upM.uniforms.t.value = rtB[i].texture; upM.uniforms.px.value.set(1 / rtB[i].width, 1 / rtB[i].height); pass(upM, rtB[i - 1]); }
-  const u = compM.uniforms; u.t.value = rtScene.texture; u.bl.value = rtB[0].texture; u.time.value = G.time;
+  const u = compM.uniforms; u.gK.value = GRADE.on && GRADE.tex ? 1 : 0; u.t.value = rtScene.texture; u.bl.value = rtB[0].texture; u.time.value = G.time;
   HURT.k = Math.max(0, HURT.k - .02); u.hurt.value = Math.max(HURT.k, G.local && G.local.down ? .55 : 0);
   u.sat.value = damp(u.sat.value, G.local && G.local.down ? .3 : 1.12, 4, 1 / 60); u.exp.value = 1.15 + flashK * .01;
   renderer.setRenderTarget(null); pass(compM, null);
@@ -5834,8 +5894,8 @@ function autoQuality(raw) {
   if (Q.mode !== 'auto' || raw > .25 || G.mode !== 'play') return;
   AQ.ema += (raw - AQ.ema) * .06; AQ.t += raw; if (AQ.t < 1.2) return; AQ.t = 0;
   const slow = 1 / 56, fast = 1 / 63;
-  if (AQ.ema > slow) { if (VOL.on) VOL.on = false; else if (MIR.on) MIR.on = false; else if (Q.scale > .7) { Q.scale = Math.max(.68, Q.scale * .9); sizeTargets(); } else if (Q.level > 0) { Q.level--; Q.scale = .9; applyQuality(); syncQual(); } }
-  else if (AQ.ema < fast) { if (Q.scale < 1) { Q.scale = Math.min(1, Q.scale * 1.05); sizeTargets(); } else if ((!VOL.on || !MIR.on) && Q.level === AQ.top && AQ.back < 2 && ++AQ.n > 8) { AQ.n = 0; AQ.back++; if (!MIR.on) MIR.on = true; else VOL.on = true; } else if (Q.level < AQ.top && ++AQ.n > 8) { AQ.n = 0; Q.level++; Q.scale = .85; applyQuality(); syncQual(); } }
+  if (AQ.ema > slow) { if (VOL.on) VOL.on = false; else if (MIR.on) MIR.on = false; else if (MB.on) MB.on = false; else if (Q.scale > .7) { Q.scale = Math.max(.68, Q.scale * .9); sizeTargets(); } else if (Q.level > 0) { Q.level--; Q.scale = .9; applyQuality(); syncQual(); } }
+  else if (AQ.ema < fast) { if (Q.scale < 1) { Q.scale = Math.min(1, Q.scale * 1.05); sizeTargets(); } else if ((!VOL.on || !MIR.on || !MB.on) && Q.level === AQ.top && AQ.back < 3 && ++AQ.n > 8) { AQ.n = 0; AQ.back++; if (!MB.on) MB.on = true; else if (!MIR.on) MIR.on = true; else VOL.on = true; } else if (Q.level < AQ.top && ++AQ.n > 8) { AQ.n = 0; Q.level++; Q.scale = .85; applyQuality(); syncQual(); } }
 }
 
 /* ───────── main loop ───────── */
@@ -5861,7 +5921,7 @@ function frame(now) {
   } else if (!playing && G.local && !window.DJ_CAMLOCK) safely(stepCamera, raw);
   safely(updateSky, raw); safely(poseWorld, raw);
   stepElemFx(raw); stepParticles(PA, raw); stepParticles(PN, raw); stepLobs(raw); stepTracers(raw); stepFlashes(raw); stepFloats(raw);
-  safely(ambient, raw, camera.position.x, camera.position.z); safely(stepWeather, raw);
+  safely(ambient, raw, camera.position.x, camera.position.z); safely(stepWeather, raw); safely(stepBlur, raw);
   flashK *= Math.exp(-raw * 7); flashL.intensity = flashK;
   PA.m.uniforms.ph.value = PN.m.uniforms.ph.value = renderer.domElement.height * Q.scale / (2 * Math.tan(camera.fov * Math.PI / 360));
   if (bannerT > 0 && (bannerT -= raw) <= 0) $('banner').classList.remove('on');

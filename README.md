@@ -187,7 +187,7 @@ Press **Host game** to get a 4-letter code, the map picker and an invite link. F
 - Safari on iPhone does not let any web page hide its own bar. For true full screen there: tap Share, then **Add to Home Screen**, and open Dead Junction from your Home Screen. It then opens with no bars, sideways or upright.
 - Turning the phone refits the game to the new screen size straight away.
 
-## Graphics (new in v7)
+## Graphics (v7 and v8)
 
 Everything is drawn in code: no downloaded pictures or models except the six small portraits on the pick screen, which are inside `index.html`.
 
@@ -196,12 +196,14 @@ Everything is drawn in code: no downloaded pictures or models except the six sma
 - **Wet ground:** neon, walls and cars are mirrored in puddles and wet tiles
 - **Weather and smoke:** single raindrops that land and splash, snowflakes, smoking tyre stacks, exhaust and torch smoke. Rooms stay dry
 - **Instancing:** cars, lamps, trees, benches and zombies are each drawn many times from one copy
+- **Motion blur (new in v8):** the street smears while you sprint, fall or whip the camera round. Players, zombies and guns stay sharp. Turn it on or off with the Blur switch on the title screen and in the pause menu
+- **Color grade (new in v8):** a film-style final pass with its own colours for each look, soft blacks, gentle highlights and fine grain
 
 No ray tracing is used.
 
 ## Performance
 
-Quality is Auto by default: it starts at High and aims for 60 fps, if a device can't keep up it first turns off the headlight beams, then the mirror in the puddles, then lowers the render size and last the quality level. v7 is heavier than v6: on slower phones pick Medium or Low. Pick High, Medium or Low yourself on the title screen or in the pause menu.
+Quality is Auto by default: it starts at High and aims for 60 fps, if a device can't keep up it first turns off the headlight beams, then the mirror in the puddles, then motion blur, then lowers the render size and last the quality level. v7 and v8 are heavier than v6: on slower phones pick Medium or Low. Pick High, Medium or Low yourself on the title screen or in the pause menu.
 
 ## Files
 
@@ -217,4 +219,4 @@ GitHub Pages serves this repo from the `main` branch, root folder: Settings → 
 
 ## Tested
 
-Each version goes through a team pass (v4 added a stairs and floors test and a check that every spot on every map can be reached; v6 ran the whole pass 5 full rounds of 21 test suites, see REPORT.md in the project, and adds voice, first person and zombie type tests; v7 adds checks for the new graphics on every map) before it is published: storyboard, design, build, tester (laptop and phone), 20 full bot matches across the maps including 4-player and 6-player host/join, a benchmark, a graphics check, a review and a final approval.
+Each version goes through a team pass (v4 added a stairs and floors test and a check that every spot on every map can be reached; v6 ran the whole pass 5 full rounds of 21 test suites, see REPORT.md in the project, and adds voice, first person and zombie type tests; v7 and v8 add checks for the new graphics on every map) before it is published: storyboard, design, build, tester (laptop and phone), 20 full bot matches across the maps including 4-player and 6-player host/join, a benchmark, a graphics check, a review and a final approval.
