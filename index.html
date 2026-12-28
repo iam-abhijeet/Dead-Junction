@@ -4258,54 +4258,60 @@ for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEve
 FS.label();
 
 /* ===== voice.js ===== */
-/* ───────── voices: every survivor says short lines in English, each with a voice of their own ─────────
-   Uses the device's own speech voices (Web Speech). Lines are rare and short so they never crowd each other. */
-const VLINES = {
-  abhi:  {wave: ['Here they come. Hold the windows!', 'Another wave. Let\'s fix this.'], clear: ['Wave done. Nail those planks!', 'Breather. Fix the windows.'], reload: ['Reloading!', 'Cover me, reloading.'], streak: ['Three down!', 'That\'s how it\'s done.'], head: ['Clean shot.', 'Right between the eyes.'], down: ['I\'m down! Help me up!', 'Need a hand here!'], revive: ['Up you get.', 'Got you, back on your feet.'], revived: ['Thanks, I owe you.', 'Back in it.'], crate: ['Let\'s see what\'s in the box.', 'Come on, give me something good.'], door: ['Door\'s open. Watch the new windows.', 'New room open.'], kiln: ['Bake it hot!', 'Upgrade time.'], drink: ['Ah, that\'s better.', 'Good stuff.'], leap: ['Out the window!', 'Going out this way!'], boss: ['The Stationmaster! Focus fire!'], noammo: ['I\'m out of ammo!'], fire: ['I\'m on fire!'], acid: ['Acid! That burns!']},
-  mira:  {wave: ['Incoming! Lots of them.', 'Eyes up, they\'re coming.'], clear: ['Clear. Move, fix, reload.', 'All quiet. For now.'], reload: ['Swapping mags!', 'Reloading, give me a second.'], streak: ['Too slow for me!', 'Three in a row!'], head: ['Headshot!', 'Got it.'], down: ['I\'m hit! Someone get me up!', 'Down, I\'m down!'], revive: ['Come on, on your feet!', 'I\'ve got you.'], revived: ['Thank you!', 'Phew. Thanks.'], crate: ['Mystery box, let\'s go.', 'Feeling lucky.'], door: ['We\'re through.', 'Opened it up.'], kiln: ['Make it faster!', 'Turbo time.'], drink: ['That hit the spot.', 'Oh, I needed that.'], leap: ['Jumping out!', 'See you outside!'], boss: ['Big one coming! Spread out!'], noammo: ['No ammo! I need a gun!'], fire: ['Burning! Burning!'], acid: ['Ugh, acid!']},
-  bruno: {wave: ['Let them come.', 'More? Good.'], clear: ['Easy. Who\'s next?', 'Done. Fix the boards.'], reload: ['Loading up.', 'Hold on, reloading.'], streak: ['Smashed them!', 'Three. Not enough.'], head: ['Pop.', 'Down you go.'], down: ['I\'m down. Get me up.', 'Took a hit. Help!'], revive: ['Up. Now.', 'Stand up, friend.'], revived: ['Good. Back to work.', 'Thanks, buddy.'], crate: ['Give me the big one.', 'Box, be nice.'], door: ['Door\'s done.', 'More room to fight.'], kiln: ['Make it stronger.', 'Heavier. Better.'], drink: ['Strong stuff.', 'Hah. Good.'], leap: ['Coming through!', 'Out I go!'], boss: ['Finally, a real fight.'], noammo: ['Empty. Need ammo.'], fire: ['I\'m burning, help!'], acid: ['Acid! Get it off!']},
-  kiko:  {wave: ['Here we go again!', 'Wave incoming, guns up!'], clear: ['Nice! Restock and repair.', 'Wave cleared!'], reload: ['Reloading, quick quick!', 'Fresh mag!'], streak: ['Triple kill!', 'They just keep falling!'], head: ['Boom, headshot!', 'Bullseye!'], down: ['I\'m down! Please help!', 'Help! Over here!'], revive: ['Got you, let\'s go!', 'Up you come!'], revived: ['You\'re the best!', 'Thanks a lot!'], crate: ['Box time!', 'Something shiny, please.'], door: ['Door open!', 'Into the next room!'], kiln: ['Upgrade, yes!', 'Make it glow!'], drink: ['Mm, tasty!', 'Ooh, energy.'], leap: ['Out the window, wheee!', 'Jumping!'], boss: ['Boss! Unload everything!'], noammo: ['Out of bullets!'], fire: ['Fire, fire, I\'m on fire!'], acid: ['Gross, acid!']},
-  zoya:  {wave: ['Stay together. Here they come.', 'Wave starting. Watch each other.'], clear: ['Good work. Anyone hurt?', 'Wave cleared. Patch up.'], reload: ['Reloading, cover me.', 'Changing mag.'], streak: ['Three down. Keep calm.', 'That\'s three.'], head: ['Clean hit.', 'Nice and neat.'], down: ['I\'m down! I need help!', 'Medic needs a medic!'], revive: ['Hold still, I\'ve got you.', 'You\'re okay. Up.'], revived: ['Thank you. I\'m fine.', 'Back with you.'], crate: ['Let\'s try the box.', 'Something useful, please.'], door: ['Door open. Careful.', 'New area. Stay sharp.'], kiln: ['Upgrading. Back in a moment.', 'Let\'s make it better.'], drink: ['That helps.', 'Much better.'], leap: ['Out the window!', 'Taking the window!'], boss: ['Boss! Keep your distance!'], noammo: ['I need ammo!'], fire: ['I\'m burning!'], acid: ['Acid on me!']},
-  dev:   {wave: ['Wave time. Bombs ready.', 'Here they come, light them up!'], clear: ['Clear. Restock the bombs.', 'Wave over. Nice.'], reload: ['Reloading!', 'Mag in, one sec.'], streak: ['Kaboom! Three!', 'They didn\'t see that coming.'], head: ['Headshot.', 'Neat shot.'], down: ['I\'m down! Help me!', 'Ugh, help over here!'], revive: ['Up, up, up!', 'Come on, get up!'], revived: ['Thanks, I\'m good.', 'Back in action.'], crate: ['Roll the box.', 'Big gun, big gun.'], door: ['Door\'s gone.', 'Next room open.'], kiln: ['Turbo kiln, let\'s go.', 'Bake it!'], drink: ['Nice drink.', 'Feeling good.'], leap: ['Window exit!', 'Jumping down!'], boss: ['Boss fight! Bombs out!'], noammo: ['No ammo left!'], fire: ['Burning! Ah!'], acid: ['Acid! Acid!']},
-};
-// each survivor's voice shape; the device voice is picked so no two survivors share one where the device has enough
-const VSHAPE = {abhi: {pitch: .95, rate: 1}, mira: {pitch: 1.15, rate: 1.05}, bruno: {pitch: .7, rate: .92}, kiko: {pitch: 1.3, rate: 1.08}, zoya: {pitch: 1.05, rate: .97}, dev: {pitch: .85, rate: 1.04}};
-const VO = {on: true, unlocked: false, voices: [], pick: {}, lastAny: -9, last: {}, said: 0, log: []};
+/* ───────── voices: 126 recorded Hindi lines, 6 friends with 21 moments each ─────────
+   All lines are small mp3s in one file, VOX_URL, that loads after the title screen is up. A line is unpacked when it is first needed, and only the
+   last few stay in memory. One line at a time, and the same friend does not repeat a line soon. While somebody talks, their mouth moves */
+const VOX_URL = 'voices.bin?v=3432f16b', VOX = {"abhi":{"wave":[0,17348,2.8],"clear":[17348,16196,2.6],"reload":[33544,13028,2.1],"streak":[46572,11300,1.8],"head":[57872,5396,0.8],"lowhp":[63268,21812,3.5],"down":[85080,13892,2.2],"mate":[98972,13460,2.2],"revive":[112432,10148,1.6],"revived":[122580,14900,2.4],"noammo":[137480,15908,2.5],"crate":[153388,10724,1.7],"door":[164112,18500,3.0],"kiln":[182612,14900,2.4],"drink":[197512,12596,2.0],"leap":[210108,14900,2.4],"bomb":[225008,7700,1.2],"boss":[232708,22964,3.7],"fire":[255672,11300,1.8],"acid":[266972,15620,2.5],"over":[282592,23108,3.8]},"mira":{"wave":[305700,20516,3.3],"clear":[326216,13748,2.2],"reload":[339964,22100,3.6],"streak":[362064,18500,3.0],"head":[380564,8852,1.4],"lowhp":[389416,17924,2.9],"down":[407340,7700,1.2],"mate":[415040,10724,1.7],"revive":[425764,5540,0.8],"revived":[431304,7700,1.2],"noammo":[439004,11876,1.9],"crate":[450880,11588,1.8],"door":[462468,16196,2.6],"kiln":[478664,19652,3.2],"drink":[498316,8276,1.3],"leap":[506592,14324,2.3],"bomb":[520916,5396,0.8],"boss":[526312,14756,2.4],"fire":[541068,4532,0.7],"acid":[545600,16772,2.7],"over":[562372,14036,2.2]},"bruno":{"wave":[576408,13316,2.1],"clear":[589724,19652,3.2],"reload":[609376,19364,3.1],"streak":[628740,10148,1.6],"head":[638888,19652,3.2],"lowhp":[658540,17924,2.9],"down":[676464,13892,2.2],"mate":[690356,15908,2.5],"revive":[706264,15620,2.5],"revived":[721884,13028,2.1],"noammo":[734912,15908,2.5],"crate":[750820,19652,3.2],"door":[770472,19652,3.2],"kiln":[790124,19364,3.1],"drink":[809488,14612,2.3],"leap":[824100,13748,2.2],"bomb":[837848,13748,2.2],"boss":[851596,12020,1.9],"fire":[863616,17924,2.9],"acid":[881540,16772,2.7],"over":[898312,11876,1.9]},"kiko":{"wave":[910188,15908,2.5],"clear":[926096,17204,2.8],"reload":[943300,31892,5.2],"streak":[975192,8996,1.4],"head":[984188,2948,0.4],"lowhp":[987136,19220,3.1],"down":[1006356,9860,1.5],"mate":[1016216,26852,4.4],"revive":[1043068,6836,1.0],"revived":[1049904,8996,1.4],"noammo":[1058900,12308,2.0],"crate":[1071208,14900,2.4],"door":[1086108,23540,3.8],"kiln":[1109648,13748,2.2],"drink":[1123396,7700,1.2],"leap":[1131096,8852,1.4],"bomb":[1139948,15908,2.5],"boss":[1155856,13460,2.2],"fire":[1169316,17924,2.9],"acid":[1187240,10580,1.7],"over":[1197820,12308,1.9]},"zoya":{"wave":[1210128,14324,2.3],"clear":[1224452,12020,1.9],"reload":[1236472,15620,2.5],"streak":[1252092,16196,2.6],"head":[1268288,14900,2.4],"lowhp":[1283188,16628,2.7],"down":[1299816,17924,2.9],"mate":[1317740,18068,2.9],"revive":[1335808,16772,2.7],"revived":[1352580,14612,2.3],"noammo":[1367192,13028,2.1],"crate":[1380220,19364,3.1],"door":[1399584,17348,2.8],"kiln":[1416932,15908,2.6],"drink":[1432840,15044,2.4],"leap":[1447884,15620,2.5],"bomb":[1463504,13748,2.2],"boss":[1477252,12308,2.0],"fire":[1489560,16628,2.7],"acid":[1506188,17924,2.9],"over":[1524112,20084,3.3]},"dev":{"wave":[1544196,14468,2.3],"clear":[1558664,13172,2.1],"reload":[1571836,17348,2.8],"streak":[1589184,13172,2.1],"head":[1602356,17348,2.8],"lowhp":[1619704,11300,1.8],"down":[1631004,22964,3.7],"mate":[1653968,21524,3.5],"revive":[1675492,21524,3.5],"revived":[1697016,18644,3.0],"noammo":[1715660,14324,2.3],"crate":[1729984,15908,2.6],"door":[1745892,18644,3.0],"kiln":[1764536,14468,2.3],"drink":[1779004,13172,2.1],"leap":[1792176,2804,0.4],"bomb":[1794980,14468,2.3],"boss":[1809448,14468,2.3],"fire":[1823916,23252,3.8],"acid":[1847168,21956,3.6],"over":[1869124,14468,2.3]}}; // friend: moment: [start, bytes] in the file
+const VO = {on: true, lastAny: -9, last: {}, ev: {}, said: 0, log: [], pack: null, load: null, buf: new Map(), cur: null, seq: 0, until: -9, later: [], fails: 0};
 try { VO.on = localStorage.getItem('dj-voice') !== '0'; } catch (_) {}
-function voLoad() {
-  const S = window.speechSynthesis; if (!S) return;
-  const all = S.getVoices().filter(v => /^en/i.test(v.lang));
-  // smoother voices first: the neural, natural, enhanced and premium ones most devices have
-  const score = v => (/natural|neural|enhanced|premium|siri|online/i.test(v.name) ? 4 : 0) + (/google|microsoft|samantha|daniel|karen|moira|tessa|rishi|serena|aaron|nicky|martha|arthur|catherine/i.test(v.name) ? 2 : 0) + (v.localService ? 1 : 0) + (/en-(US|GB|IN|AU)/i.test(v.lang) ? 1 : 0) - (/compact|novelty|whisper|bad|bells|boing|bubbles|cellos|zarvox|trinoids|albert|organ|jester|superstar|wobble|grandpa|grandma|eddy|flo|reed|rocko|sandy|shelley/i.test(v.name) ? 9 : 0);
-  VO.voices = all.sort((a, b) => score(b) - score(a)).filter(v => score(v) > -5);
-  const ids = Object.keys(VLINES); VO.pick = {};
-  ids.forEach((id, i) => { VO.pick[id] = VO.voices.length ? VO.voices[i % VO.voices.length] : null; });
+function voLoad() { // fetched once; after a failure the next match tries again
+  if (VO.pack || VO.load || VO.fails > 4 || G.headless) return;
+  VO.load = fetch(VOX_URL).then(r => { if (!r.ok) throw new Error('voices ' + r.status); return r.arrayBuffer(); }).then(b => { VO.pack = b; VO.load = null; }).catch(() => { VO.load = null; VO.fails++; });
 }
-if (window.speechSynthesis) { voLoad(); speechSynthesis.addEventListener ? speechSynthesis.addEventListener('voiceschanged', voLoad) : (speechSynthesis.onvoiceschanged = voLoad); }
-// phones only speak after a tap: a silent line on the first Start tap opens the way
-function voUnlock() { if (VO.unlocked || !window.speechSynthesis) return; VO.unlocked = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (_) {} }
-// say a line for survivor p about event ev. Rare on purpose: one line at a time, and the same survivor waits a while
-const VCHANCE = {reload: .3, head: .25, streak: .7, crate: .6, door: .8, drink: .6, kiln: .8, leap: .5, revive: .9, revived: .8, down: 1, wave: 1, clear: .8, boss: 1, noammo: .7, fire: .8, acid: .8};
+setTimeout(() => safely(voLoad), 1500);
+function voBuf(id, ev) { // a promise of the unpacked line
+  const k = id + ev, m = VO.buf; if (m.has(k)) { const p = m.get(k); m.delete(k); m.set(k, p); return p; }
+  const [o, n] = VOX[id][ev], a = VO.pack.slice(o, o + n), p = new Promise((ok, no) => { const q = AC.decodeAudioData(a, ok, no); if (q && q.catch) q.catch(() => {}); }).catch(() => { m.delete(k); return null; });
+  m.set(k, p); while (m.size > 24) m.delete(m.keys().next().value); return p;
+}
+function voStop() { VO.seq++; VO.later.length = 0; VO.until = -9; const c = VO.cur; VO.cur = null; if (c) { try { c.g.gain.setTargetAtTime(0, AC.currentTime, .025); c.s.stop(AC.currentTime + .12); } catch (_) {} c.C.mouth && c.C.mouth(0); } }
+function voReset() { voStop(); VO.lastAny = -9; VO.last = {}; VO.ev = {}; if (!VO.pack) voLoad(); } // a new match starts its clock at 0
+function voPlay(p, id, ev, vol) {
+  if (!VO.on || !AC || !VO.pack || AC.state !== 'running') return;
+  const n = ++VO.seq, C = p.C, t0 = performance.now(), old = VO.cur; if (old) { VO.cur = null; try { old.g.gain.setTargetAtTime(0, AC.currentTime, .025); old.s.stop(AC.currentTime + .12); } catch (_) {} old.C.mouth && old.C.mouth(0); }
+  voBuf(id, ev).then(b => {
+    if (!b || n !== VO.seq || !VO.on || performance.now() - t0 > 700) return;
+    const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; g.gain.value = 1.4 * vol; s.connect(g); g.connect(master); s.start();
+    const c = VO.cur = {s, g, C, b, at: AC.currentTime}; s.onended = () => { C.mouth && (!VO.cur || VO.cur === c || VO.cur.C !== C) && C.mouth(0); if (VO.cur === c) VO.cur = null; };
+  }).catch(() => {});
+}
+// say a line for survivor p about moment ev
+const VCHANCE = {reload: .3, head: .3, streak: .7, crate: .7, door: .8, drink: .7, kiln: .9, leap: .5, revive: .9, revived: .9, down: 1, wave: 1, clear: .9, boss: 1, noammo: .8, fire: .8, acid: .8, lowhp: .8, mate: .9, bomb: .6, over: 1};
+const VAGAIN = {reload: 40, head: 40, streak: 30, bomb: 30, leap: 30, lowhp: 25}; // seconds before the same friend says the same line again
 function voSay(p, ev, force = false) {
   if (!p || G.headless || G.mode !== 'play' || INTRO.on) return false;
-  const id = LOOKS[p.ch || 0].id, L = VLINES[id] && VLINES[id][ev]; if (!L) return false;
-  const now = G.time, big = ev === 'down' || ev === 'wave' || ev === 'boss';
+  const id = LOOKS[p.ch || 0].id, L = VOX[id] && VOX[id][ev]; if (!L) return false;
+  const now = G.time, big = ev === 'down' || ev === 'wave' || ev === 'boss' || ev === 'over', k = p.id + ev;
   if (!force && Math.random() > (VCHANCE[ev] ?? .5)) return false;
-  if (!big && (now - VO.lastAny < 2.4 || now - (VO.last[p.id] ?? -9) < 6)) return false;
+  if (now - (VO.ev[k] ?? -99) < (VAGAIN[ev] ?? (big ? 4 : 12))) return false;
+  if (!big && ev !== 'revived' && ev !== 'mate' && ev !== 'clear' && now - (VO.last[p.id] ?? -9) < 6) return false;
+  if (!big && now < VO.until) { if ((ev === 'revived' || ev === 'revive' || ev === 'clear') && VO.later.length < 3) VO.later.push({t: VO.until + .1, p, ev}); return false; }
   const loc = G.local, d = loc && p !== loc ? Math.hypot(p.x - loc.x, p.z - loc.z) : 0; if (d > 30) return false;
-  const text = pick(L); VO.lastAny = now; VO.last[p.id] = now; VO.said++; VO.log.push([id, ev, text]); if (VO.log.length > 30) VO.log.shift();
-  if (!VO.on || !window.speechSynthesis) return true;
-  try {
-    const S = speechSynthesis; if (big && S.speaking) S.cancel(); else if (S.speaking || S.pending) return true;
-    const u = new SpeechSynthesisUtterance(text), sh = VSHAPE[id] || {pitch: 1, rate: 1}, v = VO.pick[id];
-    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-US';
-    u.pitch = sh.pitch; u.rate = sh.rate; u.volume = Math.max(.25, (1 - d / 34));
-    S.speak(u);
-  } catch (_) {}
-  return true;
+  VO.lastAny = now; VO.last[p.id] = now; VO.ev[k] = now; VO.until = now + L[2] + .5; VO.said++; VO.log.push([id, ev, +now.toFixed(1)]); if (VO.log.length > 60) VO.log.shift();
+  voPlay(p, id, ev, Math.max(.25, 1 - d / 34)); return true;
 }
 // a kill streak: three kills inside three seconds
 function voKill(p, head) { if (!p) return; const t = G.time; p.streakT = (p.streakT || []).filter(x => t - x < 3); p.streakT.push(t); if (p.streakT.length === 3) voSay(p, 'streak'); else if (head) voSay(p, 'head'); }
+// moments for the whole team are called by any friend who is up and near, so it is not always the same voice
+function voTeam(ev, not) { const l = G.local; if (!l) return; const c = G.players.filter(q => q !== not && !q.down && !q.dead && Math.hypot(q.x - l.x, q.z - l.z) < 20); voSay(c.length ? pick(c) : not ? null : l, ev, ev !== 'clear'); }
+// every picture: who went down or got up (friends online too), lines that wait for their turn, and the talking mouth
+function voWatch() {
+  if (G.mode === 'play' && !INTRO.on && !G.headless) {
+    for (const p of G.players) if (!!p.down !== !!p.voDown) { p.voDown = !!p.down; if (G.over) continue; if (p.down) { voSay(p, 'down', true); if (G.players.length > 1) VO.later.push({t: Math.max(G.time + 1.5, VO.until + .1), not: p, ev: 'mate'}); } else if (!p.dead && p.hp > 0) voSay(p, 'revived'); }
+    for (let i = VO.later.length; i--;) { const q = VO.later[i]; if (G.time < q.t || G.time < VO.until && G.time < q.t + 3) continue; VO.later.splice(i, 1); if (q.ev === 'mate') { if (q.not.down && !G.over) voTeam('mate', q.not); } else if (!q.p.down && G.players.includes(q.p)) voSay(q.p, q.ev, true); }
+  }
+  const c = VO.cur; if (c && c.C.mouth) { const a = c.b.getChannelData(0), i = Math.floor((AC.currentTime - c.at) * c.b.sampleRate); let s = 0, n = 0; for (let j = i; j < i + 1200 && j < a.length; j += 6) { s += a[j] * a[j]; n++; } c.C.mouth(n ? clamp(Math.sqrt(s / n) * 3.6) : 0); }
+}
 
 /* ───────── first person view: the camera at your eyes, your gun and hands in front ───────── */
 const FPV = () => CTRL.view === 'fp';
@@ -4567,7 +4573,7 @@ function knife(p) {
   if (best) { const id = best.id; later(.12, () => { const z = G.zombies.find(q => q.id === id); if (!z || z.st === 'die') return; queueHit(p, z, 150 * (lookOf(p) === 'bruno' ? 2 : 1) * (1 + .1 * (G.wave - 1)) * (G.insta > 0 ? 1e6 : 1), 2); if (p.isLocal) hitFeedback(z, false, z.x, z.y + 1.1, z.z, true); }); }
 }
 function throwBomb(p, o, d) {
-  if (p.down || p.dead || p.bombs <= 0) return; p.bombs--; startAnim(p, 'throw', .4); sfx('fuse', p.isLocal ? 1 : .3);
+  if (p.down || p.dead || p.bombs <= 0) return; p.bombs--; startAnim(p, 'throw', .4); sfx('fuse', p.isLocal ? 1 : .3); if (!p.remote) voSay(p, 'bomb');
   const hl = Math.hypot(d.x, d.z) || 1, dist = clamp(12 + d.y * 10, 5, 16), fy = p.fy || 0, wd = rayWalls(p.x, p.z, d.x / hl, d.z / hl, dist, fy + 1.2), t = Math.max(1, wd - .6);
   const tx = p.x + d.x / hl * t, tz = p.z + d.z / hl * t, sc = waveScale(), ty = standY(tx, tz, fy);
   lob(p.x, p.y + 1.6, p.z, tx, ty + .15, tz, () => explode(p, tx, tz, 4.5, 260 * sc * (lookOf(p) === 'dev' ? 1.5 : 1), 4, ty), .7);
@@ -4653,7 +4659,7 @@ function applyAct(p, a) {
   }
 }
 function requestAct(p, a) { if (G.net === 'client' && p.isLocal) netAct(a); else if (G.net !== 'client') applyAct(p, a); }
-function reviveLocal(p) { voSay(p, 'revived'); p.down = false; p.downT = 0; p.hp = p.maxhp * .5; p.lastHurt = G.sim; sfx('revive', p.isLocal ? 1 : .4); if (p.isLocal) toast('Back on your feet'); }
+function reviveLocal(p) { p.down = false; p.downT = 0; p.hp = p.maxhp * .5; p.lastHurt = G.sim; sfx('revive', p.isLocal ? 1 : .4); if (p.isLocal) toast('Back on your feet'); }
 // things the host gives a player: applied at once for players on this machine, mailed to remote ones
 const NETC = {dmg: {}, rev: {}}, MAIL = {};
 function give(p, kind, v) {
@@ -4828,7 +4834,8 @@ function hurtPlayerLocal(p, amt) {
   p.hp -= amt; p.lastHurt = G.sim; p.hurtT = .25; G.stats.dmgTaken = (G.stats.dmgTaken || 0) + amt;
   if (p.isLocal) { HURT.k = Math.min(1, HURT.k + amt / 60); shake(.3); rumble(.7, .4, 160); }
   sfx('hurt', p.isLocal ? 1 : .3);
-  if (p.hp <= 0) { voSay(p, 'down'); p.hp = 0; p.down = true; p.downT = 0; p.perks &= PERKBIT.sharbat; p.maxhp = maxHpOf(p); p.reloadT = 0; p.stats.downs++; G.stats.downs = (G.stats.downs || 0) + 1; sfx('down', p.isLocal ? 1 : .4); if (G.net !== 'client') fxPush(9, p.id, 2); if (p.isLocal) toast(G.players.length > 1 ? 'You are down! A friend can hold Use next to you to help you up.' : hasPerk(p, 'sharbat') ? 'You are down. The Gulab Sharbat will get you up.' : 'You are down.', 3); }
+  if (p.hp > 0 && p.hp < p.maxhp * .35 && p.hp + amt >= p.maxhp * .35) voSay(p, 'lowhp');
+  if (p.hp <= 0) { p.hp = 0; p.down = true; p.downT = 0; p.perks &= PERKBIT.sharbat; p.maxhp = maxHpOf(p); p.reloadT = 0; p.stats.downs++; G.stats.downs = (G.stats.downs || 0) + 1; sfx('down', p.isLocal ? 1 : .4); if (G.net !== 'client') fxPush(9, p.id, 2); if (p.isLocal) toast(G.players.length > 1 ? 'You are down! A friend can hold Use next to you to help you up.' : hasPerk(p, 'sharbat') ? 'You are down. The Gulab Sharbat will get you up.' : 'You are down.', 3); }
 }
 
 /* ───────── waves: a short break, then the next one. They never stop ───────── */
@@ -5091,6 +5098,7 @@ function castVisible(v) { for (const c of CAST) c.root.visible = v; }
 
 /* ───────── starting and ending a run ───────── */
 function clearWorld() {
+  voReset();
   for (const p of [...G.players]) removePlayer(p);
   G.zombies.length = 0; G.pups.length = 0; LATER.length = 0; LOBS.length = 0; HITQ.clear(); BOTNAV.clear();
   for (const W of WINDOWS) { W.planks = 6; W.climbing = 0; }
@@ -5125,6 +5133,7 @@ function addBot(used, slot) {
 function endRun(kind, msg) {
   if (G.over) return;
   G.over = {kind, msg, wave: G.wave};
+  if (kind !== 'left') { const l = G.local, c = l ? G.players.filter(q => Math.hypot(q.x - l.x, q.z - l.z) < 20) : []; VO.later.length = 0; voSay(c.length ? pick(c) : l, 'over', true); }
   if (G.net === 'host') hostSend(true);
   if (!G.headless && document.pointerLockElement) { IN.lockWanted = false; document.exitPointerLock(); }
   banner(kind === 'left' ? 'The host left' : 'Overrun!', msg, 3);
@@ -5268,7 +5277,7 @@ function playFx(f, local) {
   if (k === 0) { if (G.net === 'client') { const z = G.zombies.find(q => q.id === f[2]); if (z) z.flash = 1; } }
   else if (k === 1) { const z = G.zombies.find(q => q.id === f[2]); if (z) { if (G.net === 'client' && z.st !== 'die') { z.st = 'die'; z.stT = 0; } goo(z.x, z.y + 1, z.z, f[3] ? 16 : 10, true); sfx('zdie', .7); elemDeathFx(z); if (f[3] && Math.hypot(z.x - CAM.x, z.z - CAM.z) < 30) burst(PN, z.x, z.y + 1.6 * z.T.s, z.z, 10, 3, .6, .2, [.35, .6, .15]); } }
   else if (k === 2) { if (f[3] === 2) { banner('Wave ' + f[2] + ' cleared', 'Next wave in 10 seconds. Fix the planks!', 2.6); sfx('waveEnd'); } else { banner('Wave ' + f[2], f[3] ? 'The Stationmaster is coming…' : f[2] === 1 ? 'Here they come' : '', 2.6); sfx('wave'); } }
-  if (k === 2 && G.local) voSay(G.local, f[3] === 2 ? 'clear' : f[3] ? 'boss' : 'wave', f[3] !== 2);
+  if (k === 2) voTeam(f[3] === 2 ? 'clear' : f[3] ? 'boss' : 'wave');
   else if (k === 3) { const W = WINDOWS[f[2]]; if (W) { if (f[3]) { burst(PN, W.x, (W.y || 0) + 1.4, W.z, 5, 1.5, .4, .15, FXC.wood); } else { burst(PN, W.x, (W.y || 0) + 1.4, W.z, 8, 2.5, .6, .2, FXC.wood); sfx('tear', Math.hypot(W.x - CAM.x, W.z - CAM.z) < 14 ? .8 : .2); } } }
   else if (k === 13) elemPoolFx(f[2], f[3], f[4], f[5]);
   else if (k === 14) { const z = G.zombies.find(q => q.id === f[2]); if (z) { const p = G.players.reduce((b, q) => !b || Math.hypot(q.x - z.x, q.z - z.z) < Math.hypot(b.x - z.x, b.z - z.z) ? q : b, null); if (p) { bolt(z.x, (z.y || 0) + 1.3, z.z, p.x, (p.y || 0) + 1.2, p.z); burst(PA, p.x, (p.y || 0) + 1.2, p.z, 10, 2, .3, .25, ELEMC.volt, 2, 1); sfx('spark', .5); } } }
@@ -5277,7 +5286,7 @@ function playFx(f, local) {
   else if (k === 6) { if (G.net === 'client') { boomFx(f[2] / 10, f[3] / 10, f[4] / 10); sfx('boom', .6); } }
   else if (k === 7) sfx('drink', .3);
   else if (k === 8) { const sp = CRATE_SPOTS[G.crate.spot]; if (f[2] === 0) sfx('crate'); else if (f[2] === 3) { sfx('chicken'); banner('Squawk!', 'The rubber chicken is moving the crate to the other spot', 2.6); } else if (f[2] === 4) { toast('The Magic Crate is now in the ' + CRATE_SPOTS[G.crate.spot].name); } else if (f[2] === 1) sfx('pup', .5); }
-  else if (k === 9) { const p = G.players.find(q => q.id === f[2]); if (p && G.net === 'client' && !p.isLocal) voSay(p, f[3] === 2 ? 'down' : f[3] === 0 ? 'revived' : '_'); if (f[3] === 0 && p) burst(PA, p.x, p.y + 1, p.z, 24, 2, 1, .25, FXC.heal, -1, 1); }
+  else if (k === 9) { const p = G.players.find(q => q.id === f[2]); if (f[3] === 0 && p) burst(PA, p.x, p.y + 1, p.z, 24, 2, 1, .25, FXC.heal, -1, 1); }
   else if (k === 10) { const P = PUPS[PUPIDS[f[2]]]; banner(P.name + '!', {ammo: 'Full ammo for everyone', double: 'Double coins for 30 seconds', boom: 'Every zombie gone, +400 coins', insta: 'Every hit kills for 30 seconds', fix: 'All windows boarded, +200 coins'}[PUPIDS[f[2]]], 2.2); sfx('pup'); burst(PA, f[3] / 10, 1, f[4] / 10, 30, 3, .8, .3, [2, 2, 1]); }
   else if (k === 12) { KILN.t = 2.6; sfx('pup', .8); sfx('crate', .5); burst(PA, KILN.x, 1.2, KILN.z - .8, 40, 3, .9, .3, [2.4, 1, 3.6], -1, 2); const p = G.players.find(q => q.id === f[2]); if (p && !p.isLocal) toast(`${p.name} upgraded the ${GUNS[GUNIDS[f[3]]].name} into the ${UPNAME[GUNIDS[f[3]]]}`); }
   else if (k === 11) { if (f[3]) { banner('The Stationmaster!', 'He whistles for more. Aim for his head.', 3); sfx('boss'); shake(.6); } else sfx('whistle'); }
@@ -5567,7 +5576,7 @@ SEG('fillSeg', 'f', v => { SEL.fill = v === '1'; lobbyPresence(); renderLobby();
 SEG('sensSeg', 'v', v => { IN.sens = +v; });
 for (const id of ['viewSeg', 'viewSeg2']) SEG(id, 'w', v => { CTRL.view = v; saveCtrl(); syncView(); });
 syncView();
-for (const id of ['voiceSeg', 'voiceSeg2']) SEG(id, 'v', v => { VO.on = v === '1'; try { localStorage.setItem('dj-voice', VO.on ? '1' : '0'); } catch (_) {} if (!VO.on && window.speechSynthesis) speechSynthesis.cancel(); syncVoice(); });
+for (const id of ['voiceSeg', 'voiceSeg2']) SEG(id, 'v', v => { VO.on = v === '1'; try { localStorage.setItem('dj-voice', VO.on ? '1' : '0'); } catch (_) {} if (!VO.on) voStop(); syncVoice(); });
 function syncVoice() { for (const id of ['voiceSeg', 'voiceSeg2']) $(id).querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.v === '1') === !!VO.on))); }
 syncVoice();
 for (const id of ['fpsSeg', 'fpsSeg2']) SEG(id, 'f', v => { CTRL.fps = v === '1'; saveCtrl(); syncFps(); });
@@ -5579,7 +5588,7 @@ syncBlur();
 const perkLine = () => { $('perkT').textContent = `${LOOKS[SEL.ch].name}, ${LOOKS[SEL.ch].role.toLowerCase()}: ${LOOKS[SEL.ch].perk}.`; };
 $('soloBtn').onclick = () => { audioInit(); sfx('ui'); G.mode = 'select'; screen('select'); charCards($('chars'), perkLine); perkLine(); mapCards($('maps'), mapLine); mapLine(); };
 $('selBack').onclick = () => { G.mode = 'title'; screen('title'); };
-$('selGo').onclick = () => { audioInit(); FS.auto(); voUnlock(); newRun({net: 'solo'}); };
+$('selGo').onclick = () => { audioInit(); FS.auto(); newRun({net: 'solo'}); };
 $('hostBtn').onclick = () => { audioInit(); sfx('ui'); openLobby('host'); };
 $('joinBtn').onclick = () => { audioInit(); sfx('ui'); openLobby('join'); };
 function fillHowKeys() {
@@ -5590,15 +5599,15 @@ $('howBtn').onclick = () => { fillHowKeys(); show('how', true); };
 $('ctlBtn').onclick = () => { sfx('ui'); openCtl(); };
 $('ctlBtn2').onclick = () => { sfx('ui'); openCtl(); };
 $('howX').onclick = () => show('how', false);
-$('joinGo').onclick = () => { FS.auto(); voUnlock(); joinWith($('joinCode').value); };
+$('joinGo').onclick = () => { FS.auto(); joinWith($('joinCode').value); };
 $('joinCode').addEventListener('keydown', e => { if (e.key === 'Enter') joinWith(e.target.value); });
 $('readyBtn').onclick = () => { SEL.ready = !SEL.ready; lobbyPresence(); renderLobby(); sfx('ui'); };
-$('startBtn').onclick = () => { audioInit(); FS.auto(); voUnlock(); startHostRun(); };
+$('startBtn').onclick = () => { audioInit(); FS.auto(); startHostRun(); };
 $('lobbyBack').onclick = async () => { await netClose(); G.mode = 'title'; screen('title'); };
 $('pauseBtn').onclick = () => { if (!IN.editing) pauseGame(); };
 $('resume').onclick = () => resumeGame();
 $('quit').onclick = () => toMenu();
-$('again').onclick = () => { FS.auto(); voUnlock(); if (G.net === 'host') { G.over = null; startHostRun(); } else newRun({net: 'solo'}); };
+$('again').onclick = () => { FS.auto(); if (G.net === 'host') { G.over = null; startHostRun(); } else newRun({net: 'solo'}); };
 $('menu').onclick = () => toMenu();
 async function toMenu() { await netClose(); clearWorld(); G.local = null; G.net = 'solo'; G.mode = 'title'; screen('title'); castVisible(true); }
 
@@ -5984,7 +5993,6 @@ function introStart(after) {
   Object.assign(INTRO, {on: true, t: 0, t0: performance.now(), after, cue: -1, shot: null, src: null, plays: INTRO.plays + 1});
   for (const D of DOORS) D.sign.visible = false; // no price tags in the picture
   document.body.classList.add('intro'); $('introSkip').classList.add('hide'); $('introSub').textContent = ''; $('introFade').style.opacity = 1; show('introUI', true);
-  if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch (_) {}
   return true;
 }
 function introStop() { // take everything of the film away again
@@ -6089,7 +6097,7 @@ function frame(now) {
   if (INTRO.on) safely(introStep);
   safely(updateSky, raw); safely(INTRO.on ? introPose : poseWorld, raw);
   stepElemFx(raw); stepParticles(PA, raw); stepParticles(PN, raw); stepLobs(raw); stepTracers(raw); stepFlashes(raw); stepFloats(raw);
-  safely(ambient, raw, camera.position.x, camera.position.z); safely(stepWeather, raw); safely(stepBlur, raw);
+  safely(voWatch); safely(ambient, raw, camera.position.x, camera.position.z); safely(stepWeather, raw); safely(stepBlur, raw);
   flashK *= Math.exp(-raw * 7); flashL.intensity = flashK;
   PA.m.uniforms.ph.value = PN.m.uniforms.ph.value = renderer.domElement.height * Q.scale / (2 * Math.tan(camera.fov * Math.PI / 360));
   if (bannerT > 0 && (bannerT -= raw) <= 0) $('banner').classList.remove('on');

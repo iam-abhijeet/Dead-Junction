@@ -119,13 +119,15 @@ Every time you press Play, a 23-second film runs on the map you picked: "MVP Zon
 - **Voices:** made with AI, not recordings of the real friends. Models: Supertonic 3 (OpenRAIL-M) and Kokoro v1.0 (Apache 2.0).
 - **Letters:** MgOpen Moderna Bold, Copyright (c) 2004 MAGENTA Ltd., MgOpen licence.
 
-## Voices (new in v6)
+## Voices (new Hindi lines in v8.4)
 
-Each of the 6 survivors talks in English in a voice of their own, with their own lines: when a wave starts or ends, on reloads, kill streaks and headshots, when they go down, help someone up or get helped up, at the Magic Crate, a drink stall or the Turbo Kiln, when a door opens, when they jump out of a window, when they're on fire or hit by acid, and when they run out of ammo. Lines are short and spaced out so they never talk over each other, and survivors far away are quieter or silent.
+The six friends talk in Hindi, each in a voice of their own: 126 recorded lines, 21 moments for each friend. **They have swear words (gaali).**
 
-- The game uses your device's own speech voices and picks the smoothest English ones it has (the Natural, Neural, Enhanced or Premium voices where the device has them), a different one for each survivor where the device has enough; each survivor also has their own pitch and speed.
+- **Moments:** a wave starts, a wave is cleared, reload, three kills in a row, headshot, low health, going down, a friend going down, helping somebody up, getting helped up, out of ammo, Magic Crate, a door opens, Turbo Kiln, a drink, jumping out of a window, sutli bomb, the boss, on fire, acid, and game over.
+- One line at a time. The same friend does not repeat a line soon, and friends far away are quieter or silent. The mouth of whoever talks moves.
 - **Voices On/Off:** on the title screen and in the pause menu.
-- Phones start speaking after your first tap on Start. On iPhone, Enhanced voices can be downloaded in Settings → Accessibility → Spoken Content → Voices → English.
+- The voices are made with AI, they are not recordings of the real friends. Models: Supertonic 3 (OpenRAIL-M) and Kokoro v1.0 (Apache 2.0).
+- The lines are in `voices.bin` (1.9 MB), which loads after the title screen is up. If it can't load, the game plays on without them.
 
 ## First person (new in v6)
 
@@ -224,6 +226,7 @@ Quality is Auto by default: it starts at High and aims for 60 fps, if a device c
 |---|---|
 | `index.html` | The whole game in one file. Three.js 0.170 and PeerJS load from jsDelivr. |
 | `.nojekyll` | Tells GitHub Pages to serve the files as they are. |
+| `voices.bin` | The 126 Hindi lines, small mp3s one after the other. |
 | `README.md` | This page. |
 
 ## Publishing
