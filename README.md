@@ -108,6 +108,17 @@ New in v7: six new clay survivors with their own faces, hair, beards, glasses an
 
 Step out of fire and acid quickly; bots do it too.
 
+## Opening film (new in v8.3)
+
+Every time you press Play, a 23-second film runs on the map you picked: "MVP Zone presents", the name of the game, then the six friends running from the zombies and shouting at each other in Hindi. The match starts when the last line ends.
+
+- **Skip** shows after 3 seconds (Enter, Space, Esc or any controller button work too).
+- **Voices Off** plays the film with subtitles only.
+- **Online:** nobody loses time. The first wave waits until every friend has finished or skipped the film, at most 32 seconds. A friend who joins a running game goes straight in.
+- **The lines have swear words (gaali).**
+- **Voices:** made with AI, not recordings of the real friends. Models: Supertonic 3 (OpenRAIL-M) and Kokoro v1.0 (Apache 2.0).
+- **Letters:** MgOpen Moderna Bold, Copyright (c) 2004 MAGENTA Ltd., MgOpen licence.
+
 ## Voices (new in v6)
 
 Each of the 6 survivors talks in English in a voice of their own, with their own lines: when a wave starts or ends, on reloads, kill streaks and headshots, when they go down, help someone up or get helped up, at the Magic Crate, a drink stall or the Turbo Kiln, when a door opens, when they jump out of a window, when they're on fire or hit by acid, and when they run out of ammo. Lines are short and spaced out so they never talk over each other, and survivors far away are quieter or silent.
