@@ -19,11 +19,11 @@ There are 11 maps: 5 looks, each with 2 layouts, plus the Neon Tower. Since v6 e
 
 | Look | Feel |
 |---|---|
-| Dead Junction | The original night railway station, dusty and warm |
+| Dead Junction | The original night railway station, now in light rain (v7) |
 | Neon Bazaar | Neon signs, rain, a ferris wheel on the skyline |
 | Vine Temple | Jungle stone, mud pools that slow you down, fireflies |
 | Ember Forge | Lava pools that burn you, embers in the air |
-| Frostbite Depot | Falling snow, a slippery ice patch |
+| Frostbite Depot | Falling snow, flake by flake, and a slippery ice patch |
 
 ### Station layout (5 maps: Dead Junction, Neon Bazaar, Vine Temple, Ember Forge, Frostbite Depot)
 
@@ -84,14 +84,16 @@ Inside: a Ranger rifle rack in the lobby, a Nimbu Dash stall on the 1st floor, a
 
 ## Survivors
 
+New in v7: six new clay survivors with their own faces, hair, beards, glasses and clothes. Abhi is the first one and the default. Roles and perks are the same as before.
+
 | Survivor | Role | Perk |
 |---|---|---|
 | Abhi | The Fixer | Nails planks twice as fast, +50% coins for repairs |
-| Mira | The Scout | Runs 12% faster, jumps higher |
-| Bruno | The Big Guy | 40% more health, kukri hits twice as hard |
-| Kiko | The Gunner | Reloads 30% faster, 25% more spare ammo |
-| Zoya | The Medic | Helps friends up twice as fast, heals sooner after a hit |
-| Dev | The Blaster | Carries 2 more sutli bombs, and they hit 50% harder |
+| Rahul | The Scout | Runs 12% faster, jumps higher |
+| Shubham | The Big Guy | 40% more health, kukri hits twice as hard |
+| Navin | The Gunner | Reloads 30% faster, 25% more spare ammo |
+| Vinay | The Medic | Helps friends up twice as fast, heals sooner after a hit |
+| Ashu | The Blaster | Carries 2 more sutli bombs, and they hit 50% harder |
 
 ## Zombie types
 
@@ -185,9 +187,21 @@ Press **Host game** to get a 4-letter code, the map picker and an invite link. F
 - Safari on iPhone does not let any web page hide its own bar. For true full screen there: tap Share, then **Add to Home Screen**, and open Dead Junction from your Home Screen. It then opens with no bars, sideways or upright.
 - Turning the phone refits the game to the new screen size straight away.
 
+## Graphics (new in v7)
+
+Everything is drawn in code: no downloaded pictures or models except the six small portraits on the pick screen, which are inside `index.html`.
+
+- **Shapes and surfaces:** smooth high-detail models, brick, wood, tile and asphalt surfaces with bumps, wear and potholes, and materials that react to light like painted metal, chrome, rubber and glass
+- **Light:** a high dynamic range night sky for each look, soft shadows, darker corners where things touch, glowing neon, windows and tail lights, and headlight beams in light fog
+- **Wet ground:** neon, walls and cars are mirrored in puddles and wet tiles
+- **Weather and smoke:** single raindrops that land and splash, snowflakes, smoking tyre stacks, exhaust and torch smoke. Rooms stay dry
+- **Instancing:** cars, lamps, trees, benches and zombies are each drawn many times from one copy
+
+No ray tracing is used.
+
 ## Performance
 
-Quality is Auto by default: it starts at High and aims for 60 fps, lowering the render size first and then the quality level if a device can't keep up. Pick High, Medium or Low yourself on the title screen or in the pause menu.
+Quality is Auto by default: it starts at High and aims for 60 fps, if a device can't keep up it first turns off the headlight beams, then the mirror in the puddles, then lowers the render size and last the quality level. v7 is heavier than v6: on slower phones pick Medium or Low. Pick High, Medium or Low yourself on the title screen or in the pause menu.
 
 ## Files
 
@@ -203,4 +217,4 @@ GitHub Pages serves this repo from the `main` branch, root folder: Settings → 
 
 ## Tested
 
-Each version goes through a team pass (v4 added a stairs and floors test and a check that every spot on every map can be reached; v6 ran the whole pass 5 full rounds of 21 test suites, see REPORT.md in the project, and adds voice, first person and zombie type tests) before it is published: storyboard, design, build, tester (laptop and phone), 20 full bot matches across the maps including 4-player and 6-player host/join, a benchmark, a graphics check, a review and a final approval.
+Each version goes through a team pass (v4 added a stairs and floors test and a check that every spot on every map can be reached; v6 ran the whole pass 5 full rounds of 21 test suites, see REPORT.md in the project, and adds voice, first person and zombie type tests; v7 adds checks for the new graphics on every map) before it is published: storyboard, design, build, tester (laptop and phone), 20 full bot matches across the maps including 4-player and 6-player host/join, a benchmark, a graphics check, a review and a final approval.
