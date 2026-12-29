@@ -3817,6 +3817,7 @@ const _wxc = new THREE.Color();
    Either way each player publishes one "presence" object and sees everyone else's.
    The host runs the zombies, coins, doors, crate and waves and sends compact state ~12 times a second. ───────── */
 const NET = {others: {}, ping: 0, mode: 'solo', kind: null, room: null, nr: null, code: '', me: null, peers: [], seq: 0, acts: [], unsub: [], status: '', bytes: 0, maxBytes: 0, sendN: 0, recvN: 0, avail: null, rate: 1 / 12};
+const LINK = {}; // host: the line to each friend, in ms, there and back
 let roomPromise = null;
 function getRoom() {
   if (!roomPromise) roomPromise = (async () => {
@@ -3849,6 +3850,33 @@ function p2pRoom(Peer, code, asHost) {
     const listeners = new Set(), connL = new Set();
     let mine = {}, closed = false, hostConn = null, others = new Map(), myId = null, sendT = null, dirty = false;
     const conns = new Map();
+    /* two roads to each friend. The sure one (PeerJS, in order, nothing lost) carries the lobby, who is here, and one full copy a second. The quick one carries the running
+       match: a lost packet is not sent again, the next one is newer anyway, so one bad moment never holds up what comes after it. Every row has a number; older ones are ignored */
+    const rowN = new Map(); let myN = 0, lastSure = 0, lastSt = '', backT = null;
+    const live = v => !!(v && (v.p || v.st === 'play')), newer = (id, n) => { if (n === undefined) return true; if (n <= (rowN.get(id) ?? -1)) return false; rowN.set(id, n); return true; };
+    const openQuick = c => { if (c.quick || !c.peerConnection) return; try { const q = c.peerConnection.createDataChannel('quick', {negotiated: true, id: 900, ordered: false, maxRetransmits: 0}); c.quick = q; q.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (_) { return; } got(c, m); }; } catch (_) {} };
+    const quickSend = (c, txt) => { const q = c.quick; if (!q || q.readyState !== 'open') return false; if (q.bufferedAmount < 9000) try { q.send(txt); } catch (_) {} return true; }; // the line is full: skip this one, do not queue it up
+    const got = (c, m) => { // both roads end here
+      if (!m) return;
+      if (m.k === 'i') { quickSend(c, '{"k":"o","t":' + (+m.t || 0) + '}'); return; }
+      if (m.k === 'o') { const r = performance.now() - m.t; if (r >= 0 && r < 5000) { (c.pongs ||= []).push(r); if (c.pongs.length > 6) c.pongs.shift(); } return; }
+      if (asHost) {
+        if (m.k !== 'p' || !m.v || typeof m.v !== 'object') return;
+        if (m.w >= 2 && !c.v2) { c.v2 = true; openQuick(c); try { c.send({k: 'hi', w: 2}); } catch (_) {} }
+        if (!conns.has(c.peer) || !newer(c.peer, m.s)) return; const old = others.get(c.peer); others.set(c.peer, m.v); notify();
+        if (live(m.v) && old) { let txt = null; for (const o of conns.values()) if (o !== c && o.open) { if (!o.v2) { queue(); continue; } txt ||= JSON.stringify({k: 'f', t: [[c.peer, {...m.v, a: undefined}, rowN.get(c.peer)]]}); if (!quickSend(o, txt)) queue(); } } else { lastSure = 0; queue(); }
+      } else if (m.k === 'hi') openQuick(c);
+      else if (m.k === 'f' && Array.isArray(m.t)) { let any = false; for (const [id, p, n] of m.t) if (id !== myId && p && typeof p === 'object' && newer(id, n)) { others.set(String(id), p); any = true; } if (any) notify(); }
+      else if (m.k === 'all' && Array.isArray(m.t)) { const next = new Map(); for (const e of m.t) if (Array.isArray(e) && e[0] !== myId) { const id = String(e[0]), p = e[1] && typeof e[1] === 'object' ? e[1] : {}; next.set(id, newer(id, m.n ? m.n[id] : undefined) || !others.has(id) ? p : others.get(id)); } others = next; notify(); }
+    };
+    // how good is the line itself? The browser measures it on its own, apart from how fast the game draws
+    const linkT = setInterval(async () => {
+      if (closed) { clearInterval(linkT); return; } const list = asHost ? [...conns.values()] : hostConn ? [hostConn] : []; let worst = 0;
+      for (const c of list) { quickSend(c, '{"k":"i","t":' + performance.now().toFixed(1) + '}'); let rtt = 0, via = '';
+        try { const st = await c.peerConnection.getStats(); let pair = null; st.forEach(r => { if (r.type === 'candidate-pair' && r.state === 'succeeded' && (r.nominated || r.selected) && (!pair || (r.bytesSent || 0) > (pair.bytesSent || 0))) pair = r; }); if (pair) { rtt = (pair.currentRoundTripTime || 0) * 1000; const l = st.get(pair.localCandidateId); via = l ? l.candidateType : ''; } } catch (_) {}
+        const po = c.pongs && c.pongs.length ? Math.min(...c.pongs) : 0; rtt = rtt && po ? Math.min(rtt, po) : rtt || po; if (rtt) { c.rtt = c.rtt ? c.rtt * .5 + rtt * .5 : rtt; worst = Math.max(worst, c.rtt); if (asHost) LINK[c.peer] = c.rtt; else { NET.ping = c.rtt; NET.via = via; } } }
+      if (asHost) NET.rate = worst > 260 ? 1 / 8 : 1 / 12; // a crowded line gets fewer pictures of the match
+    }, 1000);
     const opts = {debug: 0, config: {iceServers: [{urls: 'stun:stun.l.google.com:19302'}, {urls: 'stun:global.stun.twilio.com:3478'}]}};
     const peer = asHost ? new Peer(PEER_PREFIX + code.toLowerCase(), opts) : new Peer(opts);
     const snap = () => {
@@ -3857,40 +3885,43 @@ function p2pRoom(Peer, code, asHost) {
       return list;
     };
     const notify = () => { if (closed) return; const peers = snap(); for (const f of listeners) safely(f, {peers}); };
-    const broadcast = () => { // host: send everyone the whole table
-      const msg = {k: 'all', t: [[myId, mine], ...[...others].map(([id, p]) => [id, p])]};
-      for (const c of conns.values()) if (c.open) try { c.send(msg); } catch (e) {}
+    const sure = () => { const now = performance.now(), st = String(mine.st || mine.r); return !live(mine) || st !== lastSt || now - lastSure > 1000; };
+    const flush = () => {
+      clearTimeout(sendT); sendT = null; if (!dirty || closed) return; dirty = false; const slow = sure(); if (slow) { lastSure = performance.now(); lastSt = String(mine.st || mine.r); }
+      if (asHost) { let all = null, txt = null; const table = () => all ||= {k: 'all', t: [[myId, mine], ...others], n: {[myId]: myN, ...Object.fromEntries(rowN)}};
+        for (const c of conns.values()) if (c.open) { if (!slow && c.v2 && quickSend(c, txt ||= JSON.stringify({k: 'f', t: [[myId, mine, myN]]}))) continue; if (live(mine) && c.dataChannel && c.dataChannel.bufferedAmount > 30000) continue; try { c.send(table()); } catch (e) {} } }
+      else if (hostConn && hostConn.open) { const m = {k: 'p', v: mine, s: myN, w: 2}; if (slow || !quickSend(hostConn, JSON.stringify(m))) try { hostConn.send(m); } catch (e) {} }
+      if (!slow) { clearTimeout(backT); backT = setTimeout(() => { if (!closed) { dirty = true; lastSure = 0; flush(); } }, 1000); } // the very last word always gets there
     };
-    const flush = () => { sendT = null; if (!dirty || closed) return; dirty = false; if (asHost) broadcast(); else if (hostConn && hostConn.open) try { hostConn.send({k: 'p', v: mine}); } catch (e) {} };
     const queue = () => { dirty = true; if (!sendT) sendT = setTimeout(flush, 30); };
     const setConn = v => { for (const f of connL) safely(f, v); };
     let settled = false;
     const fail = code2 => { if (!settled) { settled = true; try { peer.destroy(); } catch (e) {} reject({code: code2}); } };
     const R = {
       kind: 'p2p',
-      presence(patch) { const next = {...mine}; for (const [k, v] of Object.entries(patch)) { if (v === null) delete next[k]; else next[k] = v; } mine = next; queue(); notify(); return Promise.resolve(); },
+      presence(patch) { const next = {...mine}; for (const [k, v] of Object.entries(patch)) { if (v === null) delete next[k]; else next[k] = v; } mine = next; myN++; dirty = true; if (live(mine)) flush(); else queue(); notify(); return Promise.resolve(); }, // in a match it leaves at once, before the frame is drawn
       peers: () => snap(),
       onPeers(f) { listeners.add(f); setTimeout(notify, 0); return () => listeners.delete(f); },
       onConnection(f) { connL.add(f); setTimeout(() => f(!closed), 0); return () => connL.delete(f); },
-      leave() { closed = true; try { peer.destroy(); } catch (e) {} listeners.clear(); return Promise.resolve(); },
+      leave() { closed = true; clearInterval(linkT); clearTimeout(backT); clearTimeout(sendT); try { peer.destroy(); } catch (e) {} listeners.clear(); return Promise.resolve(); },
     };
     peer.on('open', id => {
       myId = id;
       if (asHost) { settled = true; resolve(R); return; }
       hostConn = peer.connect(PEER_PREFIX + code.toLowerCase(), {reliable: true, serialization: 'json'});
       const to = setTimeout(() => fail('not_found'), 12000);
-      hostConn.on('open', () => { clearTimeout(to); settled = true; resolve(R); hostConn.send({k: 'p', v: mine}); setConn(true); });
-      hostConn.on('data', m => { if (!m || m.k !== 'all' || !Array.isArray(m.t)) return; others = new Map(m.t.filter(e => Array.isArray(e) && e[0] !== myId).map(([id, p]) => [String(id), p && typeof p === 'object' ? p : {}])); notify(); });
+      hostConn.on('open', () => { clearTimeout(to); settled = true; resolve(R); hostConn.send({k: 'p', v: mine, s: myN, w: 2}); setConn(true); });
+      hostConn.on('data', m => got(hostConn, m));
       hostConn.on('close', () => { others.clear(); notify(); setConn(false); });
       hostConn.on('error', () => {});
     });
     if (asHost) peer.on('connection', c => {
       if (conns.size >= 6) { c.on('open', () => c.close()); return; }
       conns.set(c.peer, c);
-      c.on('data', m => { if (m && m.k === 'p' && m.v && typeof m.v === 'object') { others.set(c.peer, m.v); queue(); notify(); } });
-      const gone = () => { conns.delete(c.peer); if (others.delete(c.peer)) { queue(); notify(); } };
+      c.on('data', m => got(c, m));
+      const gone = () => { conns.delete(c.peer); rowN.delete(c.peer); delete LINK[c.peer]; lastSure = 0; if (others.delete(c.peer)) { queue(); notify(); } };
       c.on('close', gone); c.on('error', gone);
-      c.on('open', () => { dirty = true; flush(); });
+      c.on('open', () => { dirty = true; lastSure = 0; flush(); });
     });
     peer.on('error', e => { const t = e && e.type; if (t === 'unavailable-id') fail('taken'); else if (t === 'peer-unavailable') fail('not_found'); else if (!settled) fail(t || 'error'); else NET.status = t; });
     peer.on('disconnected', () => { if (!closed) try { peer.reconnect(); } catch (e) {} });
@@ -3912,7 +3943,7 @@ async function netOpen(mode, code) {
       catch (e) { if (e && e.code === 'taken' && mode === 'host' && tries < 4) { code = newCode(); continue; } throw e; }
     }
   }
-  NET.mode = mode; NET.code = code; NET.seq = 0; NET.acts = []; NET.peers = []; NET.lastApplied = {};
+  NET.ping = NET.lag = 0; NET.hostFps = 0; NET.rate = 1 / 12; NET.mode = mode; NET.code = code; NET.seq = 0; NET.acts = []; NET.peers = []; NET.lastApplied = {};
   NET.nr = nr;
   NET.unsub.push(nr.onPeers(ch => { NET.peers = ch.peers; safely(onNetPeers, ch); }, err => { NET.status = err && err.code; safely(onNetLost, NET.status); }));
   NET.unsub.push(nr.onConnection(c => { NET.connected = c; }));
@@ -3929,7 +3960,7 @@ function netPresence(patch) {
   NET.nr.presence(patch).catch(e => { NET.status = 'send: ' + (e && e.code); });
 }
 // numbered actions a client wants the host to apply; resent until the host has seen them
-function netAct(a) { NET.acts.push([++NET.seq, ...a]); if (NET.acts.length > 28) NET.acts.shift(); }
+function netAct(a) { clientT = Math.min(clientT, .03); NET.acts.push([++NET.seq, ...a]); if (NET.acts.length > 28) NET.acts.shift(); }
 const hostOf = () => NET.peers.find(p => !p.isMe && p.presence && p.presence.r === 'h');
 const others = () => NET.peers.filter(p => !p.sameTab && p.presence && (p.presence.r === 'c' || p.presence.r === 'h'));
 function onNetLost(code) { if (G.mode === 'play' && NET.mode !== 'solo') endRun('lost', code === 'revoked' ? 'Access to this page changed' : 'Lost the connection'); }
@@ -5315,7 +5346,7 @@ function hostSnapshot() {
   const C = G.crate, owner = G.players.find(q => q.id === C.owner);
   const s = {w: G.wave, ph: ['pre', 'fight', 'break'].indexOf(G.phase), pt: Math.round(G.phaseT * 10), Z, pl: WINDOWS.map(W => W.planks).join(''), dr: DOORS.reduce((m, D, i) => m | (D.open ? 1 << i : 0), 0),
     cr: [C.spot, CRST.indexOf(C.st), C.gun ? GUNS[C.gun].idx : -1, owner ? keyOfPlayer(owner) : '', Math.round(C.t * 10)], U: G.pups.map(u => [u.id, PUPIDS.indexOf(u.k), Math.round(u.x * 10), Math.round(u.z * 10), Math.round(u.t), Math.round((u.y || 0) * 10)]), db: Math.round(G.dbl), ik: Math.round(G.insta),
-    P: G.players.filter(p => !p.remote).map(p => [p.id, ...packP(p), p.coins, p.isBot ? 1 : 0]), sl: slotPeers, q: ++SNAP.seq, t: Math.round(G.time * 1000),
+    hf: Math.round(STATS.fps), P: G.players.filter(p => !p.remote).map(p => [p.id, ...packP(p), p.coins, p.isBot ? 1 : 0]), sl: slotPeers, q: ++SNAP.seq, t: Math.round(G.time * 1000),
     pe: slotPeers.map(pe => ECHO[pe] ? [ECHO[pe].pt, Math.round(performance.now() - ECHO[pe].at)] : 0), pg: slotPeers.map(pe => PING[pe] | 0),
     co: slotPeers.map(pe => { const p = G.players.find(q => q.remote && q.peer === pe); return p ? p.coins : 0; }),
     dm: slotPeers.map(pe => Math.round(NETC.dmg[pe] || 0)), rv: slotPeers.map(pe => NETC.rev[pe] || 0), ml: slotPeers.map(pe => MAIL[pe] ? MAIL[pe].list : []), ak: slotPeers.map(pe => NET.lastApplied[pe] || 0),
@@ -5354,8 +5385,8 @@ function hostTick(dt) {
 let lastHostPres = null, clientT = 0, lastFxN = 0, lastMail = 0;
 // ping: a friend stamps its own clock on what it sends; the host sends the stamp back with how long it held it
 const MAXP = 6, ECHO = {}, PING = {};
-function notePing(peer, pr) { if (pr.pt !== undefined && (!ECHO[peer] || ECHO[peer].pt !== pr.pt)) ECHO[peer] = {pt: pr.pt, at: performance.now()}; if (pr.pg !== undefined) PING[peer] = pr.pg | 0; }
-function readEcho(e) { if (!Array.isArray(e) || e[0] === NET.lastEcho) return; NET.lastEcho = e[0]; const rtt = performance.now() - e[0] - e[1]; if (rtt >= 0 && rtt < 5000) NET.ping = NET.ping ? NET.ping * .7 + rtt * .3 : rtt; }
+function notePing(peer, pr) { if (pr.pt !== undefined && (!ECHO[peer] || ECHO[peer].pt !== pr.pt)) ECHO[peer] = {pt: pr.pt, at: performance.now()}; if (pr.pg !== undefined) PING[peer] = LINK[peer] ? Math.round(LINK[peer]) : pr.pg | 0; }
+function readEcho(e) { if (!Array.isArray(e) || e[0] === NET.lastEcho) return; NET.lastEcho = e[0]; const rtt = performance.now() - e[0] - e[1]; if (rtt >= 0 && rtt < 5000) { NET.lag = NET.lag ? NET.lag * .7 + rtt * .3 : rtt; if (NET.kind !== 'p2p') NET.ping = NET.lag; } }
 const pingTxt = ms => !ms ? '' : `<i class="png ${ms < 90 ? 'ok' : ms < 180 ? 'mid' : 'bad'}">${Math.round(ms)} ms</i>`;
 function pingOf(p) {
   if (G.net === 'solo' || p.isBot || p.botTag) return null;
@@ -5416,6 +5447,7 @@ function applySnapshot(s) {
     for (const m of s.ml[idx] || []) if (m[0] > lastMail) { lastMail = m[0]; safely(receive, me, m[1], m[2]); }
     const ak = s.ak[idx] | 0; NET.acts = NET.acts.filter(a => a[0] > ak);
     if (s.pe) readEcho(s.pe[idx]);
+    if (s.hf) { NET.hostFps = s.hf; NET.hostSlow = s.hf < 22 ? (NET.hostSlow || 0) + 1 : 0; if (NET.hostSlow === 60 && !NET.slowTold) { NET.slowTold = true; toast('The host\'s device is slow (' + s.hf + ' fps), so the match lags. Let the fastest device host.', 6); } }
   } else if (G.time > 6 && !NET.fullWarned) { NET.fullWarned = true; toast('This game is full, so you are watching', 4); }
   NET.others = {}; (s.sl || []).forEach((pe, i) => { if (s.pg) NET.others[pe] = s.pg[i]; });
   for (const f of s.fx || []) if (f[0] > lastFxN) { lastFxN = f[0]; safely(playFx, f, false); }
@@ -6174,7 +6206,7 @@ function frame(now) {
   if (bannerT > 0 && (bannerT -= raw) <= 0) $('banner').classList.remove('on');
   if (toastT > 0 && (toastT -= raw) <= 0) $('toast').classList.remove('on');
   if (G.mode === 'lobby' && NET.nr) { if (NET.mode === 'host') { for (const pe of others()) if (pe.presence && pe.presence.r === 'c') notePing(pe.peer, pe.presence); } else { const hp = NET.peers.find(q => q.presence && q.presence.r === 'h'), e = hp && (hp.presence.ec || []).find(r => r[0] === myPeerLabel()); if (e) readEcho([e[1], e[2]]); } lobbyT -= raw; if (lobbyT <= 0) { lobbyT = 1; lobbyPresence(); renderLobby(); } }
-  if (G.mode === 'play' || G.mode === 'pause') { fpsT -= raw; if (fpsT <= 0) { fpsT = .5; const e = $('fps'); e.classList.toggle('hide', !CTRL.fps); if (CTRL.fps) e.textContent = `${Math.round(STATS.fps)} fps · ${['Low', 'Medium', 'High'][Q.level]} ${RW}x${RH}${GPUNAME ? ' · ' + GPUNAME : ''}` + (G.net === 'client' && NET.ping ? ` · ${Math.round(NET.ping)} ms` : ''); } } else $('fps').classList.add('hide');
+  if (G.mode === 'play' || G.mode === 'pause') { fpsT -= raw; if (fpsT <= 0) { fpsT = .5; const e = $('fps'); e.classList.toggle('hide', !CTRL.fps); if (CTRL.fps) e.textContent = `${Math.round(STATS.fps)} fps · ${['Low', 'Medium', 'High'][Q.level]} ${RW}x${RH}${GPUNAME ? ' · ' + GPUNAME : ''}` + (G.net === 'client' && NET.ping ? ` · net ${Math.round(NET.ping)} ms, game ${Math.round(NET.lag || 0)} ms, host ${NET.hostFps || '?'} fps` : ''); } } else $('fps').classList.add('hide');
   if (G.mode === 'results' && NET.mode === 'client') { const h = hostOf(); if (h && h.presence.st === 'play' && h.presence.s && h.presence.s.w <= 1 && !h.presence.s.o) startClientRun(); }
   if (G.mode === 'play' || G.mode === 'pause') { safely(hud, raw); musicStep(raw, G.phase === 'fight' || INTRO.on, INTRO.on ? .55 : clamp(G.zombies.length / 20)); }
   STATS.cpu = damp(STATS.cpu, performance.now() - t0, 3, raw);

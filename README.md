@@ -189,9 +189,10 @@ All controls can be changed in **Controls** (on the title screen and in the paus
 
 Press **Host game** to get a 4-letter code, the map picker and an invite link. Friends open the link, or press Join game and type the code. Up to 5 friends can join; bot buddies fill a team up to 4 and step aside when friends join.
 
-- **Ping:** the lobby and the player list on the right of the screen show each friend's ping in milliseconds (green under 90, yellow under 180, red above).
+- **Ping:** the lobby and the player list on the right of the screen show each friend's ping in milliseconds (green under 90, yellow under 180, red above). Since v8.6 this is the internet line only. Before that, slow frames on either device were counted in, so a good line could show 400 ms or more.
 - **Smooth play:** friends and zombies are drawn a fraction of a second behind the newest update and glide between updates on a steady clock, with a short guess ahead when a packet is late. Out-of-order packets are ignored. In a test over an uneven connection, frame-to-frame jerks dropped from 27% to under 4%.
-- **FPS counter:** turn it on in the title screen or pause menu; online it also shows your ping.
+- **FPS counter:** turn it on in the title screen or pause menu; online it also shows three numbers: **net** (the internet line), **game** (the full time until your action comes back, with both devices' frames in it) and **host** (the host's fps). If the host's device is too slow, the game says so.
+- **Lighter network (v8.6):** the running match travels on a quick WebRTC channel where a lost packet does not hold up the next one. A sure channel carries the lobby and one full copy a second. If the line is full, old pictures are skipped instead of queued.
 - **Connections:** on GitHub Pages players connect to each other with WebRTC through the free PeerJS service; some strict mobile or office networks block these connections. The host's game is the one that counts: zombies, coins and doors are run on the host's device, so the host should be the player with the best phone and connection.
 
 ## Full screen
