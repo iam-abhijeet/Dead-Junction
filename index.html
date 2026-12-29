@@ -366,11 +366,12 @@ void main(){vec3 c=texture2D(t,vUv).rgb;
 const pass = (m, target) => { quad.material = m; renderer.setRenderTarget(target); renderer.render(quadScene, quadCam); };
 
 /* ───────── quality: 0 low, 1 medium, 2 high (default) ───────── */
-const Q = {mode: 'auto', level: 2, scale: 1, budget: [0.9e6, 1.7e6, 3.2e6], msaa: [0, 0, 4], shadows: [1, 1, 1], shadowSize: [768, 1024, 2048], grass: [.35, .7, 1], bloomLv: [4, 5, 5], clay: [0, 1, 1]};
+const PHONE = isTouchDev && Math.min(window.screen.width, window.screen.height) < 600;
+const Q = {mode: 'auto', level: 2, scale: 1, budget: PHONE ? [0.7e6, 1.0e6, 1.7e6] : [0.9e6, 1.5e6, 2.3e6], msaa: [0, 0, 4], shadows: [1, 1, 1], shadowSize: [768, 1024, 2048], grass: [.35, .7, 1], bloomLv: [4, 5, 5], clay: [0, 1, 1]};
 let OW = 4, OH = 4, RW = 4, RH = 4, curSamples = -1;
 function sizeTargets() {
   RW = Math.max(16, Math.round(OW * Q.scale)); RH = Math.max(16, Math.round(OH * Q.scale));
-  const s = renderer.capabilities.isWebGL2 ? Q.msaa[Q.level] : 0;
+  const s = renderer.capabilities.isWebGL2 ? (Q.msaa[Q.level] && renderer.getPixelRatio() > 1.4 ? 2 : Q.msaa[Q.level]) : 0; // on a sharp phone screen half the edge smoothing looks the same
   if (s !== curSamples) { rtScene.depthTexture.dispose(); rtScene.dispose(); rtScene = mkRT(RW, RH, s); curSamples = s; }
   rtScene.setSize(RW, RH);
   rtB.forEach((r, i) => r.setSize(Math.max(2, RW >> (i + 1)), Math.max(2, RH >> (i + 1))));
@@ -415,7 +416,7 @@ void main(){vec3 d=normalize(vD);float r=sin(time*.008)*.05,cr=cos(r),sr=sin(r);
  vec3 g=floor(d*260.);float s=h(g);c+=vec3(.9,.92,1.)*step(.9975,s)*smoothstep(.05,.3,d.y)*open*open*(.7+.5*sin(time*2.+s*50.));
  gl_FragColor=vec4(c,1.);}`
 }));
-sky.frustumCulled = false; sky.renderOrder = -10;
+sky.frustumCulled = false; 
 scene.add(sky);
 
 const hemi = new THREE.HemisphereLight(0xbfe4ff, 0x5a7040, .9);
@@ -454,6 +455,9 @@ const SOFT_FN = `
 // a point whose normal has no length must not turn into a broken colour (one such dot in the mirror picture makes black specks on wet road and ice): it faces the eye instead
 { const C = THREE.ShaderChunk, fix = (k, a, b) => { if (!C[k].includes(a)) console.error('shader text changed: ' + k); C[k] = C[k].replace(a, b); };
   fix('normal_vertex', 'normalize( transformedNormal )', 'normalize( transformedNormal + vec3( 0., 0., 1e-5 ) )'); fix('normal_fragment_begin', 'normalize( vNormal )', 'normalize( vNormal + vec3( 0., 0., 1e-5 ) )'); }
+// a lamp out of reach, or behind the surface, adds nothing: skip its whole sum. Same picture, less work. QL: 0 on Low, where lamps only light and do not glint
+{ const C = THREE.ShaderChunk, a = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );', on = 'if(directLight.visible&&dot(geometryNormal,directLight.direction)>0.)', P = C.lights_fragment_begin.split(a);
+  if (P.length < 3) console.error('shader text changed: lights'); C.lights_fragment_begin = P[0] + '\n#if defined( QL ) && QL == 0\n ' + on + 'reflectedLight.directDiffuse+=saturate(dot(geometryNormal,directLight.direction))*directLight.color*BRDF_Lambert(material.diffuseColor);\n#else\n ' + on + a + '\n#endif\n' + P.slice(1).join(on + a); }
 { const C = THREE.ShaderChunk, k = 'shadowmap_pars_fragment', a = C[k].indexOf('float getShadow('), b = C[k].indexOf('vec2 cubeToUV('); C[k] = C[k].slice(0, a) + SOFT_FN + C[k].slice(b);
   C.lights_fragment_begin = `
 #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
@@ -598,12 +602,13 @@ const LEAN_GLSL = `vec3 lean(vec3 N,vec3 e,vec3 p,vec3 fn,vec2 s){vec3 a=abs(fn)
  vec2 d0=a.y>a.x&&a.y>a.z?p0.xz:a.z>a.x?p0.xy:p0.zy,d1=a.y>a.x&&a.y>a.z?p1.xz:a.z>a.x?p1.xy:p1.zy;vec3 T=q1*d0.x+q0*d1.x,B=q1*d0.y+q0*d1.y;float k=max(dot(T,T),dot(B,B));
  if(!(k>1e-24&&k<1e24))return N;k=inversesqrt(k)*(dot(cross(e0,e1),N)<0.?-1.:1.);return normalize(N+(T*s.x+B*s.y)*k);}\n`;
 // where the roughness goes in, and what smooth things mirror besides the lamps: the small HDR picture of the sky and the town. The rougher a surface, the blurrier the copy it sees; very rough things get none of it
-const shine = (f, part) => (part ? '' : 'uniform sampler2D mirTex;uniform samplerCube skyTex;uniform mat4 mirM;uniform float mirK;\n') + 'uniform mediump samplerCube envTex;uniform mediump sampler3D aoTex;uniform vec3 aoMin;uniform vec3 aoInv;\n' + f.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n if(surfR>=0.)roughnessFactor=clamp(surfR,.06,1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=surfM;').replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+const shine = (f, part) => `#define QL ${Q.level}\n#if QL == 0\n#undef USE_SHEEN\n#endif\n` + (part ? '' : 'uniform sampler2D mirTex;uniform samplerCube skyTex;uniform mat4 mirM;uniform float mirK;\n') + 'uniform mediump samplerCube envTex;uniform mediump sampler3D aoTex;uniform vec3 aoMin;uniform vec3 aoInv;\n' + f.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n if(surfR>=0.)roughnessFactor=clamp(surfR,.06,1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=surfM;').replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+${part ? '#if QL == 0\n material.diffuseColor=material.diffuseColor*1.06+(vTl.z>4.5&&vTl.z<5.5?.03:.012);\n#endif' : ''}
  material.specularColor=mix(vec3(surfF),diffuseColor.rgb,metalnessFactor);
 #ifdef USE_SHEEN
  material.sheenColor*=${part ? 'vTl.z>4.5&&vTl.z<5.5?1.5:.3' : '1.'};
 #endif`).replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
- {float mt=metalnessFactor,rg=material.roughness,sm=max(1.-smoothstep(.25,.6,rg),mt);${part ? '' : 'if(mirK>.5)sm=1.-smoothstep(.3,.72,rg);'}if(sm>.02){vec3 rv=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix);${part ? '' : `
+ {float mt=metalnessFactor,rg=material.roughness,sm=max(1.-smoothstep(.25,.6,rg),mt);${part ? '' : 'if(mirK>.5)sm=1.-smoothstep(.3,.72,rg);'}if(sm>(QL==0?.12:.02)){vec3 rv=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix);${part ? '' : `
   if(mirK>.5){vec3 wn=inverseTransformDirection(normal,viewMatrix);vec4 mv=mirM*vec4(vGp.x+${GX}.,0.,vGp.y+${GZ}.,1.);vec2 mu=mv.xy/mv.w+wn.xz*vec2(.05,.09);
    float lo=clamp((rg-.08)*7.,.7,4.);vec4 m=textureLod(mirTex,mu,lo);if(rg>.2)m=m*.5+(textureLod(mirTex,mu+vec2(0.,.02+.04*rg),lo)+textureLod(mirTex,mu-vec2(0.,.02+.04*rg),lo))*.25; // rough wet ground smears lights up and down
    radiance+=sm*(m.rgb*(1.6+2.4*smoothstep(.12,.45,rg))+(1.-clamp(m.a,0.,1.))*(rg<.2?textureCube(skyTex,rv).rgb:textureLod(envTex,rv,clamp(log2(rg*rg*160.),0.,6.)).rgb));}else`}
@@ -611,9 +616,14 @@ const shine = (f, part) => (part ? '' : 'uniform sampler2D mirTex;uniform sample
 ${part ? `
  if(vTl.z>3.5&&vTl.z<5.5){float rim=pow(1.-saturate(dot(geometryNormal,geometryViewDir)),3.);reflectedLight.indirectDiffuse+=diffuseColor.rgb*irradiance*rim*(vTl.z<4.5?vec3(.34,.1,.05):vec3(.22));} // light through skin at its edges, fuzz on cloth` : ''}
  {vec3 wp=${part ? 'vWp.xyz' : 'vec3(vGp.x+' + GX + '.,0.,vGp.y+' + GZ + '.)'},wn=${part ? 'inverseTransformDirection(nonPerturbedNormal,viewMatrix)' : 'vec3(0.,1.,0.)'};
+#if QL == 0
+  float ao=.42+.72*exp(-6.8*max(0.,textureLod(aoTex,(wp+wn*.45-aoMin)*aoInv,1.).r-.07));
+#else
   float o1=textureLod(aoTex,(wp+wn*.3-aoMin)*aoInv,0.).r,o2=textureLod(aoTex,(wp+wn*1.05-aoMin)*aoInv,3.).r,ao=exp(-5.2*max(0.,o1-.07)-2.*max(0.,o2-.05));ao=.42+.72*ao; // near and wide
+#endif
   reflectedLight.indirectDiffuse+=irradiance*.011*(1.-metalnessFactor); // even black paint sends back a few percent of the light
   reflectedLight.indirectDiffuse*=ao;reflectedLight.indirectSpecular*=ao;reflectedLight.directDiffuse*=mix(1.,ao,.6);reflectedLight.directSpecular*=mix(1.,ao,.6);} // the lamps cast no shadows, so closed-in spots lose some of their light too`);
+const QMATS = []; // every material whose shader depends on the quality level
 function surfMat(m, wear = false, deep = 1) {
   const old = m.onBeforeCompile;
   m.onBeforeCompile = (sh, r) => {
@@ -628,7 +638,7 @@ function surfMat(m, wear = false, deep = 1) {
  {vec3 a=abs(vTn);if(vTl.x>1.5){vec2 u=a.y>a.x&&a.y>a.z?vTp.xz:a.z>a.x?vTp.xy:vTp.zy;diffuseColor.rgb*=surfMul(u,vTl.x-2.);float raw=texture(roughTex,vec3(u,vTl.x-2.)).r,g=vTl.y>0.?vTl.y*.125:1.,ru=smoothstep(.75,.92,raw);surfR=raw*(g<1.?mix(g,1.,ru):g);if(vTl.z==1.){surfM=1.-ru;surfC=surfM*.8;}else if(vTl.z==2.){surfF=.07;surfC=(1.-ru)*.9;surfN*=mix(.25,1.,ru);}else if(vTl.z==4.)surfF=.028;${wear ? 'wear(diffuseColor.rgb);' : ''}}else if(vTl.y>0.){surfR=vTl.y*.125;surfF=.08;surfC=.8;}}`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
  if(vTl.x>1.5)normal=lean(normal,-vViewPosition,vTp,vTn,surfN*${deep.toFixed(2)});`), true);
   };
-  m.customProgramCacheKey = () => 'surf' + wear + deep + old.toString().length; return m;
+  m.customProgramCacheKey = () => 'surf' + Q.level + wear + deep + old.toString().length; QMATS.push(m); return m;
 }
 /* which surface a part gets: set for a block of parts with withTx, or picked from its colour ('auto', used while a map is built) */
 let TXK = 'clay', TXF = ''; const TXC = new Map();
@@ -942,21 +952,22 @@ function lowIndex(g, cell, off = 0, out = []) {
   return out;
 }
 // give a merged shape its light set. parts: the shapes it was merged from (each gets a cell to suit its size; tiny ones are left out)
-function withLow(g, cell, parts) {
+function withLow(g, cell, parts, tinyCell = 0) {
   if (g.userData.full) return g;
   const low = []; let off = 0;
   let lowS = 0; // things that throw no shadow (cables) go last, so the shadow pass can stop before them
   if (parts) for (const pass of [0, 1]) { off = 0; if (pass) lowS = low.length; for (const q of parts) { if (!!q.userData.noShadow !== !!pass) { off += q.attributes.position.count; continue; } if (!q.boundingBox) q.computeBoundingBox(); const b = q.boundingBox, d = [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z].sort((a, c) => a - c); if (pass) for (const v of q.index.array) low.push(v + off); else if (d[2] > cell * 2.4) lowIndex(q, clamp(d[1] * .42, .015, cell), off, low); off += q.attributes.position.count; } }
   else { lowIndex(g, cell, 0, low); lowS = low.length; }
-  const full = g.index.count, a = new Uint32Array(full + low.length); a.set(g.index.array); a.set(low, full); g.setIndex(new THREE.BufferAttribute(a, 1)); g.setDrawRange(0, full); g.userData.full = full; g.userData.low = low.length; g.userData.lowS = lowS; return g;
+  const tiny = []; if (tinyCell) lowIndex(g, tinyCell, 0, tiny);
+  const full = g.index.count, a = new Uint32Array(full + low.length + tiny.length); a.set(g.index.array); a.set(low, full); a.set(tiny, full + low.length); g.userData.tiny = tiny.length; g.setIndex(new THREE.BufferAttribute(a, 1)); g.setDrawRange(0, full); g.userData.full = full; g.userData.low = low.length; g.userData.lowS = lowS; return g;
 }
 const _lc = V3();
 // draw the light set for shadows, and in view beyond `far` metres (0: never)
 function useLow(m, far = 0) {
-  const LK = [.4, .6, .8], G0 = m.geometry, {full, low, lowS} = G0.userData; if (far && !G0.boundingBox) G0.computeBoundingBox();
-  m.onBeforeShadow = () => G0.setDrawRange(full, SH.still && m.userData.moves ? 0 : lowS); m.onAfterShadow = () => G0.setDrawRange(0, full);
+  const LK = m => m.userData.moves ? [.12, .36, .55] : [.4, .6, .8], G0 = m.geometry, {full, low, lowS, tiny} = G0.userData; if (far && !G0.boundingBox) G0.computeBoundingBox();
+  m.onBeforeShadow = () => { if (SH.still && m.userData.moves) G0.setDrawRange(full, 0); else if (tiny && Q.level < 2) G0.setDrawRange(full + low, tiny); else G0.setDrawRange(full, lowS); }; m.onAfterShadow = () => G0.setDrawRange(0, full);
   if (!far) { m.onBeforeRender = () => { if (MIR.now) G0.setDrawRange(full, low); }; m.onAfterRender = () => G0.setDrawRange(0, full); }
-  if (far) { m.onBeforeRender = (r, s, cam) => { _lc.setFromMatrixPosition(cam.matrixWorld); const d = m.userData.moves ? _lc.distanceTo(m.getWorldPosition(_lw)) : G0.boundingBox.distanceToPoint(_lc); if (MIR.now || d > far * LK[Q.level]) G0.setDrawRange(full, low); else G0.setDrawRange(0, full); }; m.onAfterRender = () => G0.setDrawRange(0, full); }
+  if (far) { m.onBeforeRender = (r, s, cam) => { _lc.setFromMatrixPosition(cam.matrixWorld); const d = m.userData.moves ? _lc.distanceTo(m.getWorldPosition(_lw)) : G0.boundingBox.distanceToPoint(_lc); if (tiny && (MIR.now || (Q.level < 2 && d > [5.5, 9][Q.level]))) G0.setDrawRange(full + low, tiny); else if (MIR.now || d > far * LK(m)[Q.level]) G0.setDrawRange(full, low); else G0.setDrawRange(0, full); }; m.onAfterRender = () => G0.setDrawRange(0, full); }
   return m;
 }
 const _lw = V3();
@@ -1322,7 +1333,7 @@ function groundKind(M, x, z, a, n) {
  diffuseColor.rgb=c;}`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
  normal=normalize(normal+(viewMatrix*vec4(surfN.x,0.,surfN.y,0.)).xyz);`));
   };
-  groundMat.customProgramCacheKey = () => 'surfground';
+  groundMat.customProgramCacheKey = () => 'surfground' + Q.level; QMATS.push(groundMat);
 }
 function paintGround(M) {
   const p = groundGeo.attributes.position, col = groundGeo.attributes.color.array, c = new THREE.Color(), ga = groundGeo.attributes.ga, gb = groundGeo.attributes.gb; ga.array.fill(0); gb.array.fill(0);
@@ -1462,7 +1473,7 @@ function flushInst() {
       const set = () => { const l = isLow || MIR.now; P.g.setDrawRange(l ? full : 0, l ? low : full); }, back = () => P.g.setDrawRange(0, full);
       m.onBeforeRender = set; m.onAfterRender = back; m.onBeforeShadow = () => P.g.setDrawRange(full, low); m.onAfterShadow = back; return m;
     };
-    P.r = bs.radius; P.near = mk(false); P.low = mk(true); P.M = new Float32Array(n * 16); P.C = new Float32Array(n * 3); P.S = new Float32Array(n * 4);
+    P.r = bs.radius; P.near = mk(false); P.low = mk(true); P.near.userData.zk = 6; P.low.userData.zk = 20; P.M = new Float32Array(n * 16); P.C = new Float32Array(n * 3); P.S = new Float32Array(n * 4);
     P.at.forEach((I, i) => { _q.setFromEuler(_e.set(0, I.rot, 0)); _m4.compose(_v.set(I.x, I.y, I.z), _q, _s.setScalar(I.s)); _m4.toArray(P.M, i * 16); new THREE.Color(I.col).toArray(P.C, i * 3); _v.copy(bs.center).applyMatrix4(_m4); P.S.set([_v.x, _v.y, _v.z, bs.radius * I.s], i * 4); });
     INSTM.push(P);
   }
@@ -2438,7 +2449,7 @@ function makeAvatar(look) {
   const guns = {};
   for (const id of Object.keys(GUNGEO)) { const m = new THREE.Mesh(GUNGEO[id], CLAYV); m.userData.moves = true; useLow(m, 12); m.castShadow = true; m.visible = false; m.position.set(0, -.04, .02); m.rotation.x = Math.PI / 2; J.handR.add(m); guns[id] = m; }
   const knife = new THREE.Mesh(KNIFEGEO, CLAYV); knife.visible = false; knife.rotation.x = Math.PI / 2; J.handL.add(knife);
-  for (const [k, list] of Object.entries(parts)) if (list.length) { const m = new THREE.Mesh(withLow(merge(list), .035, list), CLAYV); m.userData.moves = true; useLow(m, 15); m.castShadow = true; m.receiveShadow = true; J[k].add(m); }
+  for (const [k, list] of Object.entries(parts)) if (list.length) { const m = new THREE.Mesh(withLow(merge(list), .035, list, .062), CLAYV); m.userData.moves = true; useLow(m, 15); m.castShadow = true; m.receiveShadow = true; J[k].add(m); }
   const em = new THREE.Mesh(merge(eyes), EYEM); em.position.y = .3; J.head.add(em); J.face = em; // turns about the eyes, so a blink stays in place
   // an open, shouting mouth hung from its upper lip, over the smile. mouth(k): 0 closed (the usual smile), 1 wide open
   const om = [], my = .137, mz = AV.faceZ(F, 0, .1) + (av.beard === 'full' ? .016 : .006), MW = .07 * (av.mouth ?? 1) + .012, M = (g, c, ...t) => withTx('skin', () => om.push(tint(g, c, ...t)));
@@ -2530,7 +2541,7 @@ function makeSurvivor(look) {
   for (const id of Object.keys(GUNGEO)) { const m = new THREE.Mesh(GUNGEO[id], CLAYV); m.userData.moves = true; useLow(m, 12); m.castShadow = true; m.visible = false; m.position.set(0, -.04, .02); m.rotation.x = Math.PI / 2; J.handR.add(m); guns[id] = m; }
   const knife = new THREE.Mesh(KNIFEGEO, CLAYV); knife.visible = false; knife.rotation.x = Math.PI / 2; J.handL.add(knife);
   // meshes per joint
-  for (const [k, list] of Object.entries(parts)) if (list.length) { const m = new THREE.Mesh(withLow(merge(list), .035, list), CLAYV); m.userData.moves = true; useLow(m, 15); m.castShadow = true; m.receiveShadow = true; J[k].add(m); }
+  for (const [k, list] of Object.entries(parts)) if (list.length) { const m = new THREE.Mesh(withLow(merge(list), .035, list, .062), CLAYV); m.userData.moves = true; useLow(m, 15); m.castShadow = true; m.receiveShadow = true; J[k].add(m); }
   const em = new THREE.Mesh(merge(eyes), EYEM); J.head.add(em); J.face = em;
   return {root, J, guns, knife, blinkT: 2, walk: 0};
 }
@@ -2591,7 +2602,7 @@ const zEyeMat = new THREE.MeshBasicMaterial({vertexColors: true});
 function makeInst(geos, mult) {
   const I = {};
   for (const k in geos) {
-    withLow(geos[k], .04); const im = new THREE.InstancedMesh(geos[k], k === 'eyes' ? zEyeMat : zMat, ZMAX * (mult[k] || 1));
+    withLow(geos[k], .04, null, k === 'eyes' || k === 'head' ? 0 : .065); const im = new THREE.InstancedMesh(geos[k], k === 'eyes' ? zEyeMat : zMat, ZMAX * (mult[k] || 1));
     im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.count = 0; im.frustumCulled = false; im.castShadow = k !== 'eyes'; im.receiveShadow = false;
     useLow(im); im.setColorAt(0, new THREE.Color()); im.instanceColor.setUsage(THREE.DynamicDrawUsage); scene.add(im); I[k] = im;
   }
@@ -2657,7 +2668,7 @@ const zHead = z => ({x: z.x + Math.sin(z.yaw) * .1 * z.T.s, y: z.y + (z.T.fat ? 
 const zChest = z => ({x: z.x, y: z.y + 1.05 * z.T.s, z: z.z, r: (z.T.fat ? .46 : .38) * z.T.s, h: .75 * z.T.s});
 const cSkin = new THREE.Color(), cCloth = new THREE.Color(), cEye = new THREE.Color(), cWhite = new THREE.Color(3, 3, 3), cIce = new THREE.Color(.7, 1.3, 2.2);
 // zombies further than this are drawn from a second set of instances with the light triangles
-const ZF = {}; for (const k in ZI) { const a = ZI[k], g = a.geometry, m = new THREE.InstancedMesh(g, a.material, a.instanceMatrix.count); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.setColorAt(0, new THREE.Color()); m.instanceColor.setUsage(THREE.DynamicDrawUsage); m.count = 0; m.frustumCulled = false; m.castShadow = a.castShadow; m.receiveShadow = false; const {full, low} = g.userData; m.onBeforeRender = m.onBeforeShadow = () => g.setDrawRange(full, low); m.onAfterRender = m.onAfterShadow = () => g.setDrawRange(0, full); scene.add(m); ZF[k] = m; }
+const ZF = {}; for (const k in ZI) { const a = ZI[k], g = a.geometry, m = new THREE.InstancedMesh(g, a.material, a.instanceMatrix.count); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.setColorAt(0, new THREE.Color()); m.instanceColor.setUsage(THREE.DynamicDrawUsage); m.count = 0; m.frustumCulled = false; m.castShadow = a.castShadow; m.receiveShadow = false; const {full, low, tiny} = g.userData; m.onBeforeRender = m.onBeforeShadow = () => Q.level < 2 && tiny ? g.setDrawRange(full + low, tiny) : g.setDrawRange(full, low); m.onAfterRender = m.onAfterShadow = () => g.setDrawRange(0, full); scene.add(m); ZF[k] = m; }
 /* contact shade under everybody: one soft disc for the body and one under each foot, fading as the foot lifts. All of them in one draw call */
 const CONT = (() => {
   const n = (ZMAX + 5) * 3 + 2, g = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), k = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); k.setUsage(THREE.DynamicDrawUsage); g.setAttribute('k', k);
@@ -2676,7 +2687,7 @@ function contactBody(x, y, z, s, yaw, air, feet, ly, lz) {
   for (const J of feet) { _cf.set(0, ly, lz).applyMatrix4(J.matrixWorld); contact(_cf.x, y, _cf.z, .15 * s, .24 * s, yaw, .8 * clamp(1 - (_cf.y - y - .06 * s) / (.3 * s)) * f); }
 }
 function poseZombies(t) {
-  const J = ZJ, cnt = [0, 0], cap = [0, 0], zd = [9, 11, 14][Q.level]; let n = 0, nc = 0;
+  const J = ZJ, cnt = [0, 0], cap = [0, 0], zd = [6, 9, 12][Q.level]; let n = 0, nc = 0;
   for (const z of G.zombies) {
     if (cnt[0] + cnt[1] >= ZMAX) break;
     const T = z.T, s = T.s * (z.scale || 1), w = z.st === 'walk' ? clamp(z.spdNow / (T.spd * .7)) : 0, ph = z.ph, fr = z.frozen > 0 ? .25 : 1;
@@ -5568,7 +5579,7 @@ function resumeGame() { G.mode = 'play'; screen(); }
 
 /* ───────── buttons ───────── */
 const SEG = (id, attr, fn) => $(id).querySelectorAll(`[data-${attr}]`).forEach(b => b.onclick = () => { $(id).querySelectorAll(`[data-${attr}]`).forEach(c => c.setAttribute('aria-pressed', c === b)); fn(b.dataset[attr]); sfx('ui'); });
-function setQuality(v) { VOL.on = MIR.on = MB.on = true; AQ.back = 0; if (v === 'auto') Q.mode = 'auto'; else { Q.mode = 'manual'; Q.level = +v; Q.scale = 1; } applyQuality(); syncQual(); }
+function setQuality(v) { if (v === 'auto') { Q.mode = 'auto'; aqStart(); } else { VOL.on = MIR.on = MB.on = true; Q.mode = 'manual'; Q.level = +v; Q.scale = 1; } applyQuality(); syncQual(); }
 function syncQual() { for (const id of ['qualSeg', 'qualSeg2']) $(id).querySelectorAll('[data-q]').forEach(b => b.setAttribute('aria-pressed', b.dataset.q === (Q.mode === 'auto' ? 'auto' : String(Q.level)))); }
 SEG('qualSeg', 'q', setQuality); SEG('qualSeg2', 'q', setQuality);
 SEG('botSeg', 'b', v => { SEL.bots = +v; });
@@ -5618,8 +5629,8 @@ function applyQuality() {
   if (sun.shadow.map && sun.shadow.mapSize.x !== Q.shadowSize[L]) { sun.shadow.map.dispose(); sun.shadow.map = null; }
   sun.shadow.mapSize.set(Q.shadowSize[L], Q.shadowSize[L]);
   SC.right = SC.top = L ? 26 : 32; SC.left = SC.bottom = -SC.right; SC.updateProjectionMatrix(); sun.shadow.radius = SC.right * 2;
-  SH.still = !L; SH.fresh = true; renderer.shadowMap.autoUpdate = !!L; for (const o of [CRATE.g, CRATE.lid]) for (const m of o.children) if (m.isMesh) { m.cast0 ??= m.castShadow; m.castShadow = !!L && m.cast0; }
-  for (const m of mats) m.needsUpdate = true;
+  SH.still = !L; SH.fresh = true; renderer.shadowMap.autoUpdate = false; for (const o of [CRATE.g, CRATE.lid]) for (const m of o.children) if (m.isMesh) { m.cast0 ??= m.castShadow; m.castShadow = !!L && m.cast0; }
+  if (AQ.shader !== L) { AQ.shader = L; for (const m of QMATS) m.needsUpdate = true; }
   for (const k in ZI) ZF[k].castShadow = ZI[k].castShadow = !!L && k !== 'eyes' && k !== 'lantern' && (L === 2 || k === 'torso' || k === 'head');
   plankIM.castShadow = L === 2;
   resize();
@@ -5796,9 +5807,9 @@ function drawMirror() {
 const MB = {on: true, k: 0, n: [5, 7, 10], shut: 1.7, last: new THREE.Matrix4(), at: [0, 0, 0, 0, 0, 0], ok: false, yaw: 0, dt: 1 / 60, live: 0};
 const mbA = {value: 0}, _mb = new THREE.Matrix4(), _mv = new THREE.Matrix4();
 function keepSharp(m) {
-  const old = m.onBeforeCompile, key = m.customProgramCacheKey() + 'sharp';
+  const old = m.onBeforeCompile, key = m.customProgramCacheKey;
   m.onBeforeCompile = (sh, r) => { old.call(m, sh, r); sh.uniforms.mbA = mbA; sh.fragmentShader = 'uniform float mbA;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n#ifdef OPAQUE\n gl_FragColor.a=mbA;\n#endif'); };
-  m.customProgramCacheKey = () => key;
+  m.customProgramCacheKey = () => key.call(m) + 'sharp';
 }
 for (const m of [CLAYV, UPMAT, zMat, zEyeMat, EYEM, vmHandM, ZI.lantern.material]) keepSharp(m);
 // how fast is it: 0 up to a walk, 1 at a full sprint, a long drop or a very quick turn
@@ -5899,8 +5910,26 @@ function drawBeams() {
   renderer.setRenderTarget(volRT); renderer.setClearColor(0x000000, 0); renderer.clear(true, false, false); renderer.render(volScene, camera); renderer.setClearColor(0x000000, 1);
   compM.uniforms.vol.value = volRT.texture; compM.uniforms.vpx.value.set(1 / w, 1 / h);
 }
+/* ───────── drawing order ─────────
+   Near things are painted first and the ground and sky last. What is hidden is then thrown out before its colour is worked out */
+let zFrame = 0; const _zb = V3();
+function zKey(o) {
+  if (o.zF === zFrame) return o.zK; o.zF = zFrame;
+  if (o === sky) return o.zK = 1e6; if (o === ground) return o.zK = 1e5;
+  const g = o.geometry, P = camera.position;
+  if (o.isInstancedMesh) return o.zK = o.userData.zk ?? 12;
+  if (o.parent === WGROUP) { if (!g.boundingBox) g.computeBoundingBox(); return o.zK = g.boundingBox.distanceToPoint(P) + .5; }
+  return o.zK = _zb.setFromMatrixPosition(o.matrixWorld).distanceTo(P);
+}
+renderer.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || zKey(a.object) - zKey(b.object) || a.id - b.id);
+for (const k in ZI) { ZI[k].userData.zk = 4; ZF[k].userData.zk = 14; }
+/* the moon's shadow picture and the mirror picture are the two big extra drawings of a frame. They take turns, so every frame costs about the same. On Medium the shadow is drawn every second frame */
+function shadowTurn() {
+  const sm = renderer.shadowMap; sm.autoUpdate = false; if (SH.still) { if (SH.fresh) { sm.needsUpdate = true; SH.fresh = false; } return; }
+  const wait = (MIR.draw || Q.level === 1) && !SH.waited && !SH.fresh && G.mode === 'play'; SH.waited = wait; SH.fresh = false; sm.needsUpdate = !wait;
+}
 function render() {
-  placeInst(); renderer.info.reset(); drawMirror(); if (SH.still && SH.fresh) { renderer.shadowMap.needsUpdate = true; SH.fresh = false; }
+  zFrame++; placeInst(); renderer.info.reset(); drawMirror(); shadowTurn();
   renderer.setRenderTarget(rtScene); renderer.setClearColor(FOG, 1); renderer.clear(true, true, false);
   renderer.render(scene, camera);
   renderer.setClearColor(0x000000, 1);
@@ -5915,15 +5944,57 @@ function render() {
   renderer.setRenderTarget(null); pass(compM, null);
   STATS.calls = renderer.info.render.calls; STATS.tris = renderer.info.render.triangles;
 }
-// auto quality: start on High, step resolution then level down to hold the frame rate
-const AQ = {ema: 1 / 60, t: 0, n: 0, top: 2, back: 0};
-function autoQuality(raw) {
-  if (Q.mode !== 'auto' || raw > .25 || G.mode !== 'play') return;
-  AQ.ema += (raw - AQ.ema) * .06; AQ.t += raw; if (AQ.t < 1.2) return; AQ.t = 0;
-  const slow = 1 / 56, fast = 1 / 63;
-  if (AQ.ema > slow) { if (VOL.on) VOL.on = false; else if (MIR.on) MIR.on = false; else if (MB.on) MB.on = false; else if (Q.scale > .7) { Q.scale = Math.max(.68, Q.scale * .9); sizeTargets(); } else if (Q.level > 0) { Q.level--; Q.scale = .9; applyQuality(); syncQual(); } }
-  else if (AQ.ema < fast) { if (Q.scale < 1) { Q.scale = Math.min(1, Q.scale * 1.05); sizeTargets(); } else if ((!VOL.on || !MIR.on || !MB.on) && Q.level === AQ.top && AQ.back < 3 && ++AQ.n > 8) { AQ.n = 0; AQ.back++; if (!MB.on) MB.on = true; else if (!MIR.on) MIR.on = true; else VOL.on = true; } else if (Q.level < AQ.top && ++AQ.n > 8) { AQ.n = 0; Q.level++; Q.scale = .85; applyQuality(); syncQual(); } }
+/* ───────── automatic quality ─────────
+   A ladder from the full look down to the lightest. The frame time is averaged over about half a second (the few worst frames left out, a hiccup is not a slow machine).
+   Too slow: go straight to the step that should fit, not one small step at a time. Smooth for a while: try one step up, once; if that is too much, come back and stay.
+   If a much lighter step does not help, the brake is something else (a phone in low power mode is held at 30): then the good look comes back.
+   The step that worked is remembered on this device for the next visit */
+const LADDER = [ // level, share of the dots each way, beams, mirror, motion blur, rough cost
+  [2, 1, 1, 1, 1, 100], [2, 1, 0, 1, 1, 96], [2, 1, 0, 0, 1, 90], [2, .85, 0, 0, 0, 69], [1, 1, 0, 0, 0, 49], [1, .85, 0, 0, 0, 38], [1, .72, 0, 0, 0, 30], [0, .95, 0, 0, 0, 26], [0, .8, 0, 0, 0, 20], [0, .66, 0, 0, 0, 16], [0, .54, 0, 0, 0, 13]];
+const AQ = {i: 0, w: [], t: 0, skip: 20, ok: 0, wait: 10, floor: 0, from: null, trial: null, cap: 0, slow: 0, hang: 0, ms: 0, shader: -1, log: []};
+const AQKEY = () => 'dj-auto2-' + Math.round(Math.max(window.screen.width, window.screen.height) * (devicePixelRatio || 1));
+function aqSet(i, why) {
+  i = clamp(i, 0, LADDER.length - 1); const [l, s, v, m, b] = LADDER[i], up = Q.level !== l; AQ.i = i; VOL.on = !!v; MIR.on = !!m; MB.on = !!b; Q.scale = s; Q.level = l;
+  if (up) { applyQuality(); syncQual(); } else sizeTargets();
+  AQ.w.length = 0; AQ.t = 0; AQ.ok = 0; AQ.slow = 0; AQ.skip = AQ.ms > 60 ? 4 : up ? 20 : 8; AQ.log.push([i, why]); if (AQ.log.length > 40) AQ.log.shift();
 }
+const AQTOP = PHONE ? 4 : 0; // phones start at Medium and Auto does not go above it: on a small screen it looks the same, and the phone stays cool
+function aqStart() { let i = AQTOP; try { i = Math.max(AQTOP, +localStorage.getItem(AQKEY()) || 0); } catch (_) {} Object.assign(AQ, {floor: AQTOP, wait: 10, from: null, trial: null, cap: 0}); aqSet(i, 'start'); }
+function autoQuality(raw) {
+  if (Q.mode !== 'auto' || G.mode === 'boot') return;
+  if (document.hidden) { AQ.w.length = 0; AQ.t = 0; AQ.skip = 6; return; }
+  if (raw >= .25) { if (++AQ.hang < 4) return; } else AQ.hang = 0; // one long stop is a hiccup, several in a row are a very slow machine
+  if (AQ.skip > 0) { AQ.skip--; return; }
+  AQ.w.push(raw * 1000); AQ.t += raw; if (AQ.t < .6 || (AQ.w.length < 10 && AQ.t < 1.2)) return;
+  const w = AQ.w.sort((a, b) => a - b), n = Math.ceil(w.length * .9), span = AQ.t; let ms = 0; for (let k = 0; k < n; k++) ms += w[k] / n; AQ.w = []; AQ.t = 0; AQ.ms = ms;
+  const goal = AQ.cap || 1000 / 60, i = AQ.i;
+  if (ms > goal * 1.09) {
+    AQ.ok = 0; if (ms < goal * 1.4 && ++AQ.slow < 2) return;
+    if (AQ.trial !== null) { AQ.floor = AQ.trial; AQ.trial = null; aqSet(AQ.floor, 'too much'); return; }
+    const F = AQ.from; if (F && !AQ.cap && LADDER[i][5] < LADDER[F.i][5] * .62 && ms > F.ms * .9) { AQ.cap = Math.max(ms, F.ms); AQ.from = null; AQ.floor = F.i; aqSet(F.i, 'not the graphics'); return; }
+    if (i === LADDER.length - 1) return;
+    const want = LADDER[i][5] * goal / ms * 1.05; let j = i + 1; while (j < LADDER.length - 1 && LADDER[j][5] > want) j++;
+    if (!F || F.i > i || ms < F.ms * .9) AQ.from = {i, ms}; AQ.wait = Math.min(60, AQ.wait * 1.6); aqSet(j, 'slow ' + ms.toFixed(1)); return;
+  }
+  AQ.slow = 0; AQ.ok += span; if (AQ.trial !== null && AQ.ok > 2.5) AQ.trial = null;
+  if (AQ.ok > 4 && G.mode === 'play' && AQ.saved !== i) { AQ.saved = i; try { localStorage.setItem(AQKEY(), i); } catch (_) {} }
+  if (i > AQ.floor && AQ.trial === null && AQ.ok > (ms < 12.5 ? 3 : AQ.wait)) { AQ.trial = i; AQ.from = null; aqSet(i - 1, 'try'); }
+}
+/* ───────── everything is prepared before the first wave ─────────
+   The first time something is drawn, the browser has to build its shader and send its shape to the graphics chip: that is a hiccup in the middle of a fight.
+   So once at the start every kind of thing is drawn one time, very small, behind the loading screen */
+function warmUp() {
+  const shown = [], cull = [], one = []; scene.traverse(o => { if (o.isLight) return; if (!o.visible) { shown.push(o); o.visible = true; } if (o.isMesh || o.isPoints || o.isLine || o.isSprite) { if (o.frustumCulled) { cull.push(o); o.frustumCulled = false; } if (o.isInstancedMesh && !o.count) { one.push(o); o.count = 1; } } });
+  const rt = mkRT(8, 8, curSamples > 0 ? curSamples : 0), vk = VOL.on, um = []; for (const m of [UPMAT]) { const q = new THREE.Mesh(GUNGEO.pop, m); q.frustumCulled = false; q.castShadow = false; q.receiveShadow = false; scene.add(q); um.push(q); }
+  renderer.shadowMap.needsUpdate = true; renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.setRenderTarget(null);
+  for (const q of um) scene.remove(q); for (const o of shown) o.visible = false; for (const o of cull) o.frustumCulled = true; for (const o of one) o.count = 0; rt.depthTexture.dispose(); rt.dispose(); VOL.on = vk; SH.fresh = true;
+}
+// the shaders of the other quality levels are built in the background while the menu shows, so a change of level does not stop the game
+async function warmLevels() {
+  const other = [2, 1, 0].filter(l => l !== Q.level); for (const l of other) { do await new Promise(r => setTimeout(r, 900)); while (G.mode === 'play' && !INTRO.on); const keep = Q.level; if (l === keep) continue; Q.level = l; try { renderer.compile(scene, camera); } finally { Q.level = keep; for (const m of QMATS) m.needsUpdate = true; } }
+}
+const GPUNAME = (() => { try { const g = renderer.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'), n = String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)).replace(/\((R|TM)\)/g, ''); return (n.match(/ANGLE \([^,]*, (?:ANGLE Metal Renderer: )?(.*?)(?: \(0x|, | Direct3D|\))/) || [0, n])[1].slice(0, 40); } catch (_) { return ''; } })();
+const SOFTGPU = /swiftshader|llvmpipe|basic render|software/i.test(GPUNAME);
 
 /* ===== intro.js ===== */
 /* ───────── the opening film: "MVP Zone presents", the name of the game, then the six friends running from the zombies ─────────
@@ -6103,7 +6174,7 @@ function frame(now) {
   if (bannerT > 0 && (bannerT -= raw) <= 0) $('banner').classList.remove('on');
   if (toastT > 0 && (toastT -= raw) <= 0) $('toast').classList.remove('on');
   if (G.mode === 'lobby' && NET.nr) { if (NET.mode === 'host') { for (const pe of others()) if (pe.presence && pe.presence.r === 'c') notePing(pe.peer, pe.presence); } else { const hp = NET.peers.find(q => q.presence && q.presence.r === 'h'), e = hp && (hp.presence.ec || []).find(r => r[0] === myPeerLabel()); if (e) readEcho([e[1], e[2]]); } lobbyT -= raw; if (lobbyT <= 0) { lobbyT = 1; lobbyPresence(); renderLobby(); } }
-  if (G.mode === 'play' || G.mode === 'pause') { fpsT -= raw; if (fpsT <= 0) { fpsT = .5; const e = $('fps'); e.classList.toggle('hide', !CTRL.fps); if (CTRL.fps) e.textContent = `${Math.round(STATS.fps)} fps` + (G.net === 'client' && NET.ping ? ` · ${Math.round(NET.ping)} ms` : ''); } } else $('fps').classList.add('hide');
+  if (G.mode === 'play' || G.mode === 'pause') { fpsT -= raw; if (fpsT <= 0) { fpsT = .5; const e = $('fps'); e.classList.toggle('hide', !CTRL.fps); if (CTRL.fps) e.textContent = `${Math.round(STATS.fps)} fps · ${['Low', 'Medium', 'High'][Q.level]} ${RW}x${RH}${GPUNAME ? ' · ' + GPUNAME : ''}` + (G.net === 'client' && NET.ping ? ` · ${Math.round(NET.ping)} ms` : ''); } } else $('fps').classList.add('hide');
   if (G.mode === 'results' && NET.mode === 'client') { const h = hostOf(); if (h && h.presence.st === 'play' && h.presence.s && h.presence.s.w <= 1 && !h.presence.s.o) startClientRun(); }
   if (G.mode === 'play' || G.mode === 'pause') { safely(hud, raw); musicStep(raw, G.phase === 'fight' || INTRO.on, INTRO.on ? .55 : clamp(G.zombies.length / 20)); }
   STATS.cpu = damp(STATS.cpu, performance.now() - t0, 3, raw);
@@ -6113,7 +6184,8 @@ function frame(now) {
 // run the game logic fast with no drawing: for bot matches in tests
 function simulate(seconds, dt = 1 / 30) { const n = Math.round(seconds / dt); for (let i = 0; i < n && G.mode === 'play' && !G.over; i++) { readKeys(); step(dt); } return G.over; }
 rebuildNav();
-applyQuality();
+aqStart(); applyQuality();
+safely(updateSky, 0); safely(warmUp); setTimeout(() => { safely(warmLevels); if (SOFTGPU) { const id = setInterval(() => { if (G.mode === 'play' && !INTRO.on && G.time > 7) { clearInterval(id); toast('This browser is not using your graphics card. Turn on hardware acceleration in its settings for a smooth game.', 8); } }, 1000); } }, 1500);
 renderer.setAnimationLoop(now => safely(frame, now));
 setLoad(1);
 setTimeout(() => { G.mode = 'title'; screen('title'); STATS.readyMs = Math.round(performance.now()); tryUrlJoin(); }, 150);

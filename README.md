@@ -218,7 +218,13 @@ No ray tracing is used.
 
 ## Performance
 
-Quality is Auto by default: it starts at High and aims for 60 fps, if a device can't keep up it first turns off the headlight beams, then the mirror in the puddles, then motion blur, then lowers the render size and last the quality level. v7 and v8 are heavier than v6: on slower phones pick Medium or Low. Pick High, Medium or Low yourself on the title screen or in the pause menu.
+Quality is Auto by default. New in v8.5: Auto measures the frame rate and goes to a fitting step in about a second. It used to need 10 seconds or more. If the game then runs smoothly for a while, Auto carefully tries one step better. The step that worked is remembered on your device. A phone in Low Power Mode is held at 30 fps by the phone itself; Auto notices that and keeps the good look.
+
+On phones Auto starts at Medium with a slightly smaller picture and lighter people and zombies in the distance, so the phone stays smooth and cool. High can still be picked by hand.
+
+Also new in v8.5: Low is lighter, things hidden behind other things are not painted, the mirror and shadow drawings take turns so frames are even, and all shaders are built before the match, so nothing stops in the middle of a fight. The first loading takes a little longer for that.
+
+Pick High, Medium or Low yourself on the title screen or in the pause menu. The FPS counter also shows the quality, the picture size and the name of your graphics chip. If a browser runs without the graphics card, the game says so.
 
 ## Files
 
